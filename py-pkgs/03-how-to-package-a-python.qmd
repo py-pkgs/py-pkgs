@@ -2,30 +2,34 @@
 
 In this chapter we will develop an entire example Python package from beginning-to-end to demonstrate the key steps involved in developing a package. This chapter forms the foundation of this book. It contains everything you need to know to create a Python package and can be used as a reference sheet when creating packages in the future. Later chapters explore each of the individual steps in the packaging process in further detail.
 
-The example package we are going to create in this chapter will help us calculate and plot growth rates of snakes from real capture-recapture data. We'll be calling it `snakegrow`, and it will take a snake's body length at two points in time and tell us how fast it's growing.
+The example package we are going to create in this chapter will consist of Python functions to help us calculate and plot growth rates of snakes from real capture-recapture data. We'll be calling it `snakegrow`, and it will take a snake's body length at two points in time and tell us how fast it's growing.
+
+By the end of this chapter, `snakegrow` will be a small but complete package: a module with a few functions, a plotting module, tests, documentation, and a tagged `v0.1.0` release built and published as a distributable package. Along the way, we'll use `uv`\index{uv} for environments and dependencies, Git and GitHub for version control, `pytest` for testing, and `mkdocs` for documentation — the same core toolset you'll use for your own packages. We've also built the finished `snakegrow` package ourselves, one commit at a time, so you can follow along with a package you know actually works.
 
 ::: {.callout-tip}
 ## Instructor note: why "The Whole Game"?
 
 The name of this chapter is a nod to a pedagogical idea called "Teaching Games for Understanding," developed by Bunker and Thorpe (1982) [@bunker1982]. Traditional teaching starts with isolated drills and skills, building up to the "whole game" only once those pieces are mastered. Bunker and Thorpe argued for flipping that order: start with the whole game and its rules, and let more specific skill learning and decision making come from that practical and complete context [@bunker1986].
 
-Hadley Wickham and Jenny Bryan use "The Whole Game" for the equivalent chapters in *R Packages* [@wickham2015] and *R for Data Science*, and we've adopted the same name and idea here: this chapter walks through packaging a project end-to-end before the following chapters break each step down in detail. We think this framing also helps R package developers, already familiar with "The Whole Game" from Wickham and Bryan's work, feel at home moving into Python packaging.
+Hadley Wickham and Jenny Bryan use "The Whole Game" for the equivalent chapters in *R Packages* [@wickham2015] and *R for Data Science* [@wickham2023], and we've adopted the same name and idea here: this chapter walks through packaging a project end-to-end before the following chapters break each step down in detail. We think this framing also helps R package developers, already familiar with "The Whole Game" from Wickham and Bryan's work, feel at home moving into Python packaging.
 :::
-
-By the end of this chapter, `snakegrow` will be a small but complete package: a module with a few functions, a plotting module, tests, documentation, and a tagged `v0.1.0` release built and published as a distributable package. Along the way, we'll use `uv`\index{uv} for environments and dependencies, Git and GitHub for version control, `pytest` for testing, and `mkdocs` for documentation — the same core toolset you'll use for your own packages. We've also built the finished `snakegrow` package ourselves, one commit at a time, so you can follow along with a package you know actually works.
 
 ## Package structure
 
 ### A brief introduction {#sec-03-a-brief-introduction}
 
-To develop our `snakegrow` package we first need to create an appropriate directory structure. Python packages consist of a specific directory structure typically including the following:
+A Python package is essentially Python code organized in a specific file and directory structure that makes it easy to share and install.
+
+Given that, to develop our `snakegrow` package we first need to create an appropriate directory structure. The specific directory structure of modern Python packages typically including the following:
 
 - A root directory with the name of the package, e.g., *`snakegrow/`*;
 - One or more Python modules\index{module} (files with a *.py* extension that contain Python code) in a subdirectroy *`src/snakegrow/`*;
 - Instructions on how to build and install the package on a computer in a file called *`pyproject.toml`*\index{pyproject.toml}; and,
-- Usage and development resources such as documentation, tests, a a README, LICENSE, CHANGELOG, etc
+- Usage and development resources such as documentation, tests, a README, LICENSE, CHANGELOG, etc
 
-An example structure for a package called "snakegrow" with two modules ("moduleA" and "moduleB") is shown below. There's a lot of files here, but don't worry; packages are usually created from pre-made templates, as we'll show in the next section. At this point, we're just getting a bird's-eye view of package structure\index{package structure}. We'll create and explore each of these elements and more in this structure as we make our way through this chapter.
+An example structure for a package called "snakegrow" with two modules ("snakegrow" and "plotting") is shown below. Modules can be named anything, but a best practice is to give them a name related to the Python code they contain.
+
+There's a lot of files here, but don't worry; packages are usually created from pre-made templates, as we'll show in the next section. At this point, we're just getting a bird's-eye view of package structure\index{package structure}. We'll create and explore each of these elements and more in this structure as we make our way through this chapter.
 
 ```md
 snakegrow
@@ -40,8 +44,8 @@ snakegrow
 ├── src                        │
 │   └── snakegrow               │ 
 │       ├── __init__.py        │ Package source code, metadata,
-│       ├── moduleA.py         │ build instructions, and tests
-│       ├── moduleB.py         │
+│       ├── snakegrow.py       │ build instructions, and tests
+│       ├── plotting.py        │
 │       └── py.typed           │
 └── tests                      ┘
 ```
@@ -54,6 +58,10 @@ It might be confusing to see two directories with the package's name (the root d
 
 ### Creating a package structure {#sec-03-creating-a-package-structure}
 
+::: {.callout-tip}
+**If you plan to follow along with this tutorial you should choose a unique name for your package.** Something like `snakegrow_<your initials>` might be appropriate, but you can check if a name is already taken by searching for it on PyPI.
+:::
+
 Most developers use a pre-made template to quickly set up the directory structure of a Python package. `uv`, which we installed in **@sec-02-install-packaging-software**, can do that for us, using the command below:
 
 ```bash
@@ -61,10 +69,6 @@ $ uv init --lib snakegrow --python 3.12
 ```
 
 After executing this command, we have a new directory called `snakegrow`, full of content suitable for building a fully-featured Python package! We'll explore each element of this directory structure, and include additional elements, as we develop our `snakegrow` package throughout this chapter.
-
-::: {.callout-tip}
-The `--lib` flag is short for "library". A Python library is a collection of code that provides functionality and objects to be reused by others (including yourself). The term is often used interchangeably with "package" in the Python ecosystem, although the latter does refer to a specific structure of Python modules, as we'll discuss more in **Chapter 4: [Package structure and distribution](#sec-04-package-structure-and-distribution)**. Note that `uv init --lib` uses the src layout by default and we follow that conventtion throughout this book.
-:::
 
 \newpage
 
@@ -75,10 +79,14 @@ snakegrow
 ├── pyproject.toml             │
 ├── README.md                  ┘
 └── src                        ┐ 
-    └── snakegrow               │ Package source code
+    └── snakegrow              │ Package source code
         ├── __init__.py        │ 
         └── py.typed           ┘ 
 ```
+
+::: {.callout-tip}
+The `--lib` flag is short for "library". A Python library is a collection of code that provides functionality and objects to be reused by others (including yourself). The term is often used interchangeably with "package" in the Python ecosystem, although the latter does refer to a specific structure of Python modules, as we'll discuss more in **Chapter 4: [Package structure and distribution](#sec-04-package-structure-and-distribution)**. Note that `uv init --lib` uses the src layout by default and we follow that convention throughout this book.
+:::
 
 Here's what each of the files/folders in that structure is for:
 
@@ -88,38 +96,50 @@ Here's what each of the files/folders in that structure is for:
 * `README.md` — Provides a human-readable description of what the package does and how to use it.
 * `src/` — Holds the actual source code for the project.
 * `snakegrow/` — The main Python package directory containing the code users will import.
-* `init.py` — Marks the directory as a Python package and can run setup code when imported.
+* `__init__.py` — Marks the directory as a Python package and can run setup code when imported.
 * `py.typed` — Indicates that the package includes type hints for static type checkers.
 
-Some of the terminology above may be unfamiliar to you and that's okay. We'll explore all these concepts throughout this chapter and the remainder of this book. For now, what's important to understand is that we have quickly and easily created a basic Python package using a pre-made template.
+Some of the terminology above may be unfamiliar to you and that's okay. We'll explore all these concepts throughout this chapter and the remainder of this book. For now, what's important to understand is that we have quickly and easily created the basic necessary file and directory structure for a Python package using a pre-made template.
 
 ## Put your package under version control {#sec-03-put-your-package-under-version-control}
 
-Before continuing to develop our package it is good practice to put it under local and remote version control\index{version control}. This is not necessary for developing a package, but it is highly recommended so that you can better manage and track changes to your package over time. Version control is particularly useful if you plan on collaborating on your package with others. If you don't want to use version control, feel free to skip to **@sec-03-packaging-your-code**. The tools we will be using for version control in this book are Git\index{Git} and GitHub\index{GitHub} (which we set up in **@sec-02-set-up-git-and-github**). 
+Before continuing to develop our package it is good practice to put it under local and remote version control\index{version control}. Version control tracks who changed a file, what they changed, and when, so you can view or go back to any earlier version. This is not necessary for developing a package, but it is highly recommended so that you can better manage and track changes to your package over time. Version control is particularly useful if you plan on collaborating on your package with others. If you don't want to use version control, feel free to skip to **@sec-03-packaging-your-code**. The tools we will be using for version control in this book are Git\index{Git} and GitHub\index{GitHub} (which we set up in **@sec-02-set-up-git-and-github**). 
 
 \newpage
 
 ::: {.callout-warning}
 ## Attention
 
-For this book, we assume readers have basic familiarity with Git and GitHub (or similar). To learn more about Git and GitHub, we recommend the following resources: [*Happy Git and GitHub for the useR*](https://happygitwithr.com)[@bryan2021] and [*Research Software Engineering with Python*](https://merely-useful.tech/py-rse/git-cmdline.html)[@rsep2021].
+For this book, we assume readers have basic familiarity with Git and GitHub (or similar). To learn more about Git and GitHub, we recommend the following resources: [*Happy Git and GitHub for the useR*](https://happygitwithr.com)[@bryan2021] and [*Research Software Engineering with Python*](https://third-bit.com/py-rse/)[@rsep2021].
 :::
 
 ### Set up local version control
 
-To set up local version control\index{version control}, navigate to the root *`snakegrow/`* directory and initialize a Git\index{Git} repository:
+Recall that `uv init --lib` already initialized a Git\index{Git} repository for you back in **@sec-03-creating-a-package-structure** — there's no need to run `git init` again. You can confirm this yourself by navigating to the root *`snakegrow/`* directory and checking the repository's status:
 
 ```bash
 $ cd snakegrow
-$ git init
+$ git status
 ```
 
 ```md
-Initialized empty Git repository in /Users/tomasbeuzen/snakegrow/.git/
+On branch master
+
+No commits yet
+
+Untracked files:
+  (use "git add <file>..." to include in what will be committed)
+        .gitignore
+        .python-version
+        README.md
+        pyproject.toml
+        src/
+
+nothing added to commit but untracked files present (use "git add" to track)
 ```
 
 ::: {.callout-note}
-If you used `uv` to set up your package as we did in **@sec-03-creating-a-package-structure**, a Git repository was already initialized for you, but there's no harm in running the above command again to be sure.
+If you built your package structure by hand instead of using `uv init --lib`, you'll need to initialize a Git repository yourself first, with `git init`.
 :::
 
 Next, we need to tell Git which files to track for version control (which will be all of them at this point) and then commit these changes locally:
@@ -148,7 +168,7 @@ Next, select the following options when setting up your GitHub repository, as sh
 
 ![Setting up a new repository in GitHub.](images/03-set-up-github-2.png){#fig-03-set-up-github-2 width="100%" fig-alt="Setting up a new repository in GitHub."}
 
-Now, use the commands shown on GitHub, and outlined in @fig-03-set-up-github-3, to link your local and remote repositories and push your local content to GitHub:
+Now, use the commands shown on GitHub under the heading "**…or push an existing repository from the command line**", and shown in @fig-03-set-up-github-3, to link your local and remote repositories and push your local content to GitHub:
 
 ![Instructions on how to link local and remote version control repositories.](images/03-set-up-github-3.png){#fig-03-set-up-github-3 width="100%" fig-alt="Instructions on how to link local and remote version control repositories."}
 
@@ -173,19 +193,25 @@ To github.com:TomasBeuzen/snakegrow.git
 branch 'main' set up to track 'origin/main'.
 ```
 
-You'll notice we're prefixing our commands with `uv run`\index{uv!run}. This tells `uv` to run a command inside the project's virtual environment, creating that environment and installing the project (and its dependencies) into it first if it doesn't already exist or is out of date. We'll see `uv run` throughout this chapter — it's `uv`'s way of making sure you (and anyone else working on the package) are always running code against a consistent, up-to-date environment, without having to manually activate anything.
-
 ## Growth rates of gartersnakes
 
 ### Developing our code {#sec-03-developing-our-code}
 
-Before even thinking about making a package, we'll first develop the code we want to package up. Our `snakegrow` package will calculate the growth rate of a snake between two captures, given its body length (in millimetres) at each capture and the number of days between them. Growth rate is simply the change in length divided by the number of days.
+Before even thinking about making a package, we'll first develop the code we want to package up. Our `snakegrow` package will calculate the growth rate of a snake between two captures, given its body length (in millimetres) at each capture and the number of days between them. We can define growth rate as the change in length divided by the number of days:
+
+$$
+\text{growth rate} = \frac{\Delta \text{length}}{\text{days}}
+$$
 
 We can develop this logic interactively by opening up a Python interpreter at the command line:
 
 ```bash
 $ uv run python3.12
 ```
+
+::: {.callout-tip}
+You'll notice we're prefixing our commands with `uv run`\index{uv!run}. This tells `uv` to run a command inside the project's virtual environment, creating that environment and installing the project (and its dependencies) into it first if it doesn't already exist or is out of date. We'll see `uv run` throughout this chapter — it's `uv`'s way of making sure you (and anyone else working on the package) are always running code against a consistent, up-to-date environment, without having to manually activate anything.
+:::
 
 Let's calculate a growth rate by hand first. Suppose a snake measured 500 mm at its first capture and 600 mm at a second capture, 100 days later:
 
@@ -250,7 +276,15 @@ snakegrow
         └── py.typed 
 ```
 
-The Python code for our package should live in modules\index{module} in the *`src/snakegrow/`* directory. Create that file now so that your directory structure looks like the below (note that this module can be named anything, but it is common for a module to share the name of the package):
+The Python code for our package should live in modules\index{module} in the *`src/snakegrow/`* directory (note that this module can be named anything, but it is common for a module to share the name of the package).
+
+To create the `snakegrow.py` module, you can type the following command at the command line, or open your favourite IDE and create the file there:
+
+```bash
+$ touch src/snakegrow/snakegrow.py
+```
+
+Your directory structure should now look like the below:
 
 ``` {.md emphasize-lines="10"}
 snakegrow
@@ -265,7 +299,7 @@ snakegrow
         └── snakegrow.py  <--- create this file
 ```
 
-We'll copy the function we created in **@sec-03-turning-our-code-into-functions** to the module *`src/snakegrow/snakegrow.py`* now. Here's what *`src/snakegrow/snakegrow.py`* should now look like:
+Now we'll copy the function we created in **@sec-03-turning-our-code-into-functions** to the module *`src/snakegrow/snakegrow.py`* using our favourite IDE. Here's what *`src/snakegrow/snakegrow.py`* should now look like:
 
 \newpage
 
@@ -306,12 +340,6 @@ requires = ["uv_build>=0.13.4,<0.14.0"]
 build-backend = "uv_build"
 ```
 
-::: {.callout-note}
-**Build backends and `pyproject.toml`**\index{build backend}\index{pyproject.toml}
-
-The `pyproject.toml` file is the modern standard for Python package configuration, introduced by [PEP 518](https://peps.python.org/pep-0518/) and extended by [PEP 621](https://peps.python.org/pep-0621/). It separates *what* your package is (its name, version, and dependencies, declared under `[project]`) from *how* it is built (the `[build-system]` table). The `[build-system]` table names a **build backend** — a library responsible for turning your source code into an installable distribution. `uv init --lib` configures `uv`'s own build backend (`uv_build`) by default, though other backends such as `hatchling`, `setuptools`, and `flit-core` serve the same role and follow the same interface, defined by [PEP 517](https://peps.python.org/pep-0517/). This design means the tool you use to manage your project (`uv`, or anything else) and the tool that actually builds the package are decoupled — a deliberate choice to prevent the ecosystem from being locked to any single workflow.
-:::
-
 @tbl-03-toml provides a brief description of each of the headings in that file (called "tables" in TOML file jargon).
 
 |TOML table|Description|
@@ -328,17 +356,28 @@ $ uv sync
 ```
 
 ```md
-❯ uv sync
-Resolved 1 package in 19ms
-Prepared 1 package in 15ms
-Installed 1 package in 4ms
- + snakegrow==0.1.0
+Resolved 1 package in 1ms
+Checked 1 package in 0.14ms
 ```
+
+You might be surprised that `uv sync` didn't install anything. That's because our package is already installed! The first time we used `uv run`, back in **@sec-03-developing-our-code**, `uv` created a virtual environment in a *`.venv/`* directory, created a *`uv.lock`* file, and installed our package into that environment. `uv sync` performs exactly these steps explicitly, but only does work when something is missing or out of date, which is why it just checked everything this time. It's the command a collaborator would run after downloading a copy of your project, to create an identical environment on their own computer.
+
+::: {.callout-tip}
+**Using an IDE like Positron or VS Code?**
+
+If you open your package in an IDE such as [Positron](https://positron.posit.co) or VS Code and select the *`.venv`* environment that `uv` created as your Python interpreter, the IDE may prompt you to install `ipykernel`. This happens because `uv`-managed environments are kept minimal by default and don't include `pip` or `ipykernel`; your IDE's interactive console needs `ipykernel` to run code in a notebook-style session. You can resolve this by adding `ipykernel` as a development dependency:
+
+```bash
+$ uv add --dev ipykernel
+```
+
+We'll explain what a development dependency is, and why it's different from a regular dependency, in **@sec-03-running-tests**.
+:::
 
 ::: {.callout-tip}
 **Lockfiles and `uv.lock`**\index{lockfile}\index{uv.lock}
 
-When you run `uv sync`, `uv` creates a *`uv.lock`* file alongside your `pyproject.toml`. A lockfile records the *exact* version of every package in your environment — not just your direct dependencies, but every transitive dependency too. This is the key difference between a lockfile and the version constraints in `pyproject.toml`: your `pyproject.toml` might say "`numpy>=2.2`", while `uv.lock` pins it to, say, `numpy==2.4.1`. Anyone who subsequently runs `uv sync` — a collaborator, your CI pipeline, or yourself six months later — will get an identical environment, eliminating the classic "works on my machine" problem. Committing `uv.lock` to version control is therefore good practice.
+Whenever `uv` creates or updates your environment (with `uv sync`, or automatically when you use `uv run`), it also writes a *`uv.lock`* file alongside your `pyproject.toml`. A lockfile records the *exact* version of every package in your environment — not just your direct dependencies, but every transitive dependency too. This is the key difference between a lockfile and the version constraints in `pyproject.toml`: your `pyproject.toml` might say "`numpy>=2.2`", while `uv.lock` pins it to, say, `numpy==2.4.1`. Anyone who subsequently runs `uv sync` — a collaborator, your CI pipeline, or yourself six months later — will get an identical environment, eliminating the classic "works on my machine" problem. Committing `uv.lock` to version control is therefore good practice.
 
 [PEP 751](https://peps.python.org/pep-0751/)\index{PEP 751} has established a standardised, tool-agnostic lockfile format called *`pylock.toml`*\index{pylock.toml}. `uv` supports both exporting to and installing from *`pylock.toml`*, but continues to use *`uv.lock`* as its native format because it carries additional metadata that enables `uv`'s internal optimisations (such as faster resolution and content-addressed caching). In practice, *`uv.lock`* is what you will work with day-to-day; *`pylock.toml`* becomes relevant when you need to share a locked environment with tools outside the `uv` ecosystem.
 :::
@@ -358,7 +397,7 @@ $ uv run python3.12
 1.0
 ```
 
-Looks like everything is working! We have now created and installed a simple Python package! Notice that running `uv run python3.12` here is what actually creates *`uv.lock`* — `uv run` triggers a `uv sync` behind the scenes before it starts Python, so this is the first command in the chapter where the lockfile appears.
+Looks like everything is working! We have now created and installed a simple Python package!
 
 `uv` actually installs your locally-developed packages in "editable mode", which means that it installs a link to your package's code on your computer (rather than installing it as a independent piece of software). Editable installs\index{editable install} are commonly used by developers because it means that any edits made to the package's source code are immediately available the next time it is imported, without having to `uv sync` again. We'll talk more about installing packages in **@sec-03-building-and-distributing-your-package**.
 
@@ -379,20 +418,31 @@ In this book, we use the [Angular style](https://github.com/angular/angular.js/b
 - "docs": indicates a change to documentation.
 - "feat": indicates a new feature being added to the code base.
 - "fix": indicates a bug fix.
+- "style": indicates changes to code formatting that don't affect how the code works.
 - "test": indicates changes to testing framework.
 :::
 
 ## Adding dependencies to your package {#sec-03-adding-dependencies-to-your-package}
 
-A single arithmetic function isn't much of a package. Let's make `snakegrow` actually useful by having it work with real data: a public dataset of San Francisco gartersnake (*Thamnophis sirtalis tetrataenia*) capture-recapture records, released by the USGS [@rose2022gartersnakedata; @rose2022gartersnakepaper]. Each row records a snake's body length at two captures and the days between them — exactly what `growth_rate()` needs.
+A single arithmetic function isn't much of a package. Let's make `snakegrow` actually useful by having it work with real data: a public dataset of San Francisco gartersnake (*Thamnophis sirtalis tetrataenia*) capture-recapture records, released by the USGS [@rose2022gartersnakedata; @rose2022gartersnakepaper]. Each row records a snake's body length at two captures and the days between them — exactly what `growth_rate()` needs, as shown in @tbl-03-sample-data.
 
-Download the dataset into your project's root directory:
+|sex|body_length_start_mm|body_length_end_mm|days_between_captures|
+|:---|---:|---:|---:|
+|male|470|550|754|
+|female|456|670|763|
+|female|625|625|361|
+|female|596|620|388|
+|female|310|475|357|
+
+: A few rows of the gartersnake capture-recapture dataset, showing the columns `growth_rate()` and `add_growth_rate()` use. {#tbl-03-sample-data}
+
+Since we've paired up each snake's two capture records into a single row ourselves, we vendor this prepared copy of the dataset in this book's GitHub repository, rather than pointing you at the original USGS release. Download it into your project's root directory:
 
 ```bash
-$ curl -O https://raw.githubusercontent.com/TomasBeuzen/snakegrow/ch03/sample-data/gartersnake_growth.csv
+$ curl -O https://raw.githubusercontent.com/py-pkgs/py-pkgs/main/sample-data/gartersnake_growth.csv
 ```
 
-Let's add two functions to *`src/snakegrow/snakegrow.py`*: `load_growth_data()`, which reads the CSV into a `pandas` [@mckinney2010] `DataFrame`, and `add_growth_rate()`, which applies our growth rate calculation to every row at once and adds the result as a new column.
+Let's add two functions to *`src/snakegrow/snakegrow.py`*: `load_growth_data()`, which reads the CSV into a `pandas` [@mckinney2010] `DataFrame`, and `add_growth_rate()`, which applies our growth rate calculation to every row at once and adds the result as a new column. Put the `import pandas as pd` statement at the top of the module (by convention, imports go at the top of a Python file), and add the two new functions below `growth_rate()`:
 
 ```python
 import pandas as pd
@@ -431,19 +481,21 @@ $ uv add pandas matplotlib
 ```
 
 ```md
-Installed 12 packages in 17ms
- + contourpy==1.3.3
+...
+Installed 13 packages in 20ms
+ + contourpy==1.4.0
  + cycler==0.12.1
- + fonttools==4.61.1
- + kiwisolver==1.4.9
+ + fonttools==4.69.1
+ + kiwisolver==1.5.1
  + matplotlib==3.11.2
- + numpy==2.4.1
- + packaging==25.0
- + pandas==3.1.0
- + pillow==12.1.0
+ + numpy==2.5.5
+ + packaging==26.4
+ + pandas==3.1.2
+ + pillow==13.0.0
+ + pyparsing==3.3.3
+ + python-dateutil==4.0.0
  ~ snakegrow==0.1.0
- + pyparsing==3.3.1
- + python-dateutil==2.9.0.post0
+ + tzdata==2026.6
 ```
 
 If you open the *`pyproject.toml`* file, you should now see both packages listed as dependencies under the `[project]` section:
@@ -454,7 +506,7 @@ name = "snakegrow"
 ...
 dependencies = [
     "matplotlib>=3.11.2",
-    "pandas>=3.1.0",
+    "pandas>=3.1.2",
 ]
 ```
 
@@ -472,11 +524,14 @@ $ uv run python3.12
 ```
 
 ```md
-count    412.000000
-mean       0.048213
-...
-min       -0.195804
-max        0.731707
+count    163.000000
+mean       0.182581
+std        0.185021
+min       -0.196237
+25%        0.062741
+50%        0.130031
+75%        0.236144
+max        1.138614
 Name: growth_rate_mm_per_day, dtype: float64
 ```
 
@@ -484,7 +539,15 @@ Name: growth_rate_mm_per_day, dtype: float64
 Notice the minimum growth rate is negative — a handful of snakes measured *shorter* at their second capture, likely due to measurement error rather than the snake actually shrinking. Real data is messy like this; a well-written package doesn't need to hide that, just calculate honestly from what's there.
 :::
 
-Now let's add a plotting function, so we can see how growth rate relates to a snake's size. Where should we put it? You could certainly add all your package code into a single module (e.g., *`src/snakegrow/snakegrow.py`*), but as you add functionality to your package that module will quickly become overcrowded and hard to manage. Instead, as you write more code, it's a good idea to organize it into multiple, logical modules. With that in mind, we'll create a new module called *`src/snakegrow/plotting.py`* to house a `plot_growth_rate()` function. Create that new module now in an editor of your choice, with the following content:
+To see how growth rate relates to a snake's size, let's add a plotting function. Where should we put it? You could certainly add all your package code into a single module (e.g., *`src/snakegrow/snakegrow.py`*), but as you add functionality to your package that module will quickly become overcrowded and hard to manage. Instead, as you write more code, it's a good idea to organize it into multiple, logical modules. With that in mind, we'll create a new module called *`src/snakegrow/plotting.py`* to house a `plot_growth_rate()` function.
+
+Similar to when you created the `snakegrow.py` module, you can do this using the `touch` command at the command line, or by opening your favourite IDE and creating the file there:
+
+```bash
+$ touch src/snakegrow/plotting.py
+```
+
+Add the following content to the `plotting.py` module:
 
 \newpage
 
@@ -495,13 +558,17 @@ import pandas as pd
 def plot_growth_rate(data: pd.DataFrame):
     """Plot growth rate against starting body length, coloured by sex."""
     colors = {"male": "tab:blue", "female": "tab:orange", "unknown": "tab:gray"}
-    fig = plt.scatter(
-        data["body_length_start_mm"],
-        data["growth_rate_mm_per_day"],
-        c=data["sex"].map(colors),
-    )
-    plt.xlabel("Body length at first capture (mm)")
-    plt.ylabel("Growth rate (mm/day)")
+    fig, ax = plt.subplots()
+    for sex, group in data.groupby("sex"):
+        ax.scatter(
+            group["body_length_start_mm"],
+            group["growth_rate_mm_per_day"],
+            color=colors[sex],
+            label=sex,
+        )
+    ax.set_xlabel("Body length at first capture (mm)")
+    ax.set_ylabel("Growth rate (mm/day)")
+    ax.legend(title="Sex")
     return fig
 ```
 
@@ -547,10 +614,10 @@ The result should look something like @fig-03-matplotlib-figure.
 
 ![Growth rate vs. body length at first capture, coloured by sex.](images/03-pysnakes-growth-plot.png){#fig-03-matplotlib-figure width="80%" fig-alt="Scatter plot of gartersnake growth rate against body length at first capture, coloured by sex."}
 
-We've made some important changes to our package in this section by adding two new functions, a new module, and two new dependencies. Those using version control\index{version control} should commit these changes:
+We've made some important changes to our package in this section by adding two new functions, a new module, and two new dependencies. We'll also commit our copy of the dataset, since the usage example we create in **@sec-03-creating-usage-examples** relies on it. Those using version control\index{version control} should commit these changes:
 
 ```bash
-$ git add src/snakegrow/snakegrow.py
+$ git add src/snakegrow/snakegrow.py gartersnake_growth.csv
 $ git commit -m "feat: add growth data loading functions"
 $ git add src/snakegrow/plotting.py
 $ git commit -m "feat: add plotting module"
@@ -568,7 +635,7 @@ We'll talk more about versioning in **Chapter 7: [Releasing and versioning](#sec
 ```toml
 dependencies = [
     "matplotlib>=3.11.2",
-    "pandas>=3.1.0",
+    "pandas>=3.1.2",
 ]
 ```
 
@@ -605,11 +672,13 @@ AssertionError: Person is younger than 18!
 
 Note how the first two "ages" (32 and 19) are verified, with an "Age verified!" message printed to screen. But the third age of 9 fails the `assert`, so an error message is raised and the program terminates before checking the last age of 75.
 
-Using the `assert` statement, let's write a test for the `growth_rate()` function of our `snakegrow` package. There are different kinds of tests used to test software (unit tests, integration tests, regression tests, etc.); we discuss these in **Chapter 5: [Testing](#sec-05-testing)**. For now, we'll write a unit test\index{tests!unit test}. Unit tests evaluate a single "unit" of software, such as a Python function, to check that it produces an expected result. A unit test consists of:
+Using the `assert` statement, let's write a test for the `growth_rate()` function of our `snakegrow` package. There are different kinds of tests used to test software (unit tests, integration tests, regression tests, etc.); we discuss these in **Chapter 5: [Testing](#sec-05-testing)**. For now, we'll write a unit test\index{tests!unit test}. Unit tests evaluate a single "unit" of software, such as a Python function, to check that it produces an expected result. A simple unit test to check a function's expected output consists of:
 
-1. Some data to test the code with (called a "*fixture\index{tests!fixture}*"). The fixture is typically a small or simple version of the data the function will typically process.
+1. Some small or simple version of the data the function processes (called a "*fixture\index{tests!fixture}*").
 2. The *actual* result that the code produces given the fixture.
 3. The *expected* result of the test, which is compared to the *actual* result using an `assert` statement.
+
+We'll see other kinds of unit tests, for example tests that check a function raises an error when given bad input, in **Chapter 5: [Testing](#sec-05-testing)**.
 
 For `growth_rate()`, a fixture is just a set of numbers. We'll reuse the same values from **@sec-03-developing-our-code**: a snake measured at 500 mm, then 600 mm, 100 days later. We already know the *expected* result (1.0 mm/day), and the *actual* result is whatever `growth_rate(500, 600, 100)` returns:
 
@@ -624,17 +693,24 @@ $ uv run python3.12
 >>> assert actual == expected, "Growth rate calculated incorrectly!"
 ```
 
-If the above code runs without error, our `growth_rate()` function is working, at least to our test specification. In the next section, we'll discuss how we can make this testing process more efficient.
+If the above code runs without error, our `growth_rate()` function is working, at least for the one test case we wrote. However, a single test case is nowhere near sufficient for writing trustworthy Python packages. In **Chapter 5: [Testing](#sec-05-testing)** we provide recommendations on the kinds of tests that should be written, and guidance on how many tests should be written for your package functions. We'll next move on to discussing how we can make this testing process more efficient.
 
 ### Running tests {#sec-03-running-tests}
 
 It would be tedious and inefficient to manually write and execute unit tests\index{tests} for your package's code like we did above. Instead, it's common to use a "testing framework" to automatically run our tests for us. `pytest`\index{tests!pytest} is the most common test framework\index{tests!test framework} used for Python packages. To use `pytest`:
 
-1. Tests are defined as functions prefixed with `test_` and contain one or more statements that `assert` code produces an expected result.
+1. Tests are defined as functions prefixed with `test_` and contain one or more checks on a package function's behaviour, for example `assert` statements that verify whether it produces an expected result.
 2. Tests are put in files of the form *`test_*.py`* or *`*_test.py`*, and are usually placed in a directory called *`tests/`* in a package's root.
 3. Tests can be executed using the command `pytest` at the command line and pointing it to the directory your tests live in (i.e., `pytest tests/`). `pytest` will find all files of the form *`test_*.py`* or *`*_test.py`* in that directory and its sub-directories, and execute any functions with names prefixed with `test_`.
 
-We will now create a *`tests/`* directory and a module called *`test_snakegrow.py`* for us to put our tests in:
+We will now create a *`tests/`* directory and a module called *`test_snakegrow.py`* for us to put our tests in. We can do this using the `mkdir` and `touch` commands at the command line from the project root as shown below, or using your favourite editor:
+
+```bash
+$ mkdir tests
+$ touch tests/test_snakegrow.py
+```
+
+Your project's directory structure should now look like this:
 
 \newpage
 
@@ -697,11 +773,11 @@ tests/test_snakegrow.py .                                         [100%]
 ========================== 1 passed in 0.01s ==========================
 ```
 
-From the `pytest` output we can see that our test passed! At this point, we could add more tests for our package by writing more `test_*` functions — for example, tests for `load_growth_data()` and `add_growth_rate()` that check their output against a small hand-crafted CSV. But we'll leave that for **Chapter 5: [Testing](#sec-05-testing)**. Typically you want to write enough tests to check all the core code of your package. We'll show how you can calculate how much of your package's code your tests actually check in the next section.
+From the `pytest` output we can see that our test passed! At this point, we could add more tests for our package by writing more `test_*` functions — for example, tests for `load_growth_data()` and `add_growth_rate()` that check their output against a small hand-crafted CSV. But we'll leave that for **Chapter 5: [Testing](#sec-05-testing)**. In the next section, we'll show how you can calculate how much of your package's code is run by your tests, which helps you find code that isn't tested yet.
 
 ### Code coverage {#sec-03-code-coverage}
 
-A good test suite will contain tests that check as much of your package's code as possible. How much of your code your tests actually use is called "code coverage\index{code coverage}". The simplest and most intuitive measure of code coverage is line coverage\index{code coverage!line coverage}. It is the proportion of lines of your package's code that are executed by your tests\index{tests}:
+Ideally, your package's test suite will execute, and verify the behaviour of, as much of its code as possible. A measure of how much of your code your tests actually execute is called "code coverage\index{code coverage}". The simplest and most intuitive measure of code coverage is line coverage\index{code coverage!line coverage}. It is the proportion of lines of your package's code that are executed by your tests\index{tests}:
 
 $$
   \text{coverage} = \frac{\text{lines executed}}{\text{total lines}} * 100\%
@@ -728,20 +804,26 @@ $ uv run pytest tests/ --cov=snakegrow
 Name                           Stmts   Miss  Cover
 --------------------------------------------------
 src/snakegrow/__init__.py         2      1    50%
-src/snakegrow/plotting.py        10     10     0%
+src/snakegrow/plotting.py        11     11     0%
 src/snakegrow/snakegrow.py         9      4    56%
 --------------------------------------------------
-TOTAL                           21     15    32%
+TOTAL                           22     16    27%
 
 ========================== 1 passed in 0.02s ==========================
 ```
 
-In the output above, `Stmts` is how many lines are in a module, `Miss` is how many lines were not executed during your tests, and `Cover` is the percentage of lines covered by your tests. Our single test only exercises `growth_rate()`; the lines belonging to `load_growth_data()` and `add_growth_rate()` in *`snakegrow.py`*, and all of `plotting.py`, are never run. This is a normal state for a package in progress — total coverage will climb as we add more tests. We'll write more tests for our package, and discuss more advanced methods of testing and calculating code coverage in **Chapter 5: [Testing](#sec-05-testing)**.
+In the output above, `Stmts` is how many lines of code are in a module (specifically, the number of executable statements, so blank lines and comments are omitted), `Miss` is how many of those lines were not executed by the test suite, and `Cover` is the percentage of lines that were executed. Our single test only exercises `growth_rate()`; the lines belonging to `load_growth_data()` and `add_growth_rate()` in *`snakegrow.py`*, and all of `plotting.py`, are never run. This is a normal state for a package in progress — total coverage will climb as we add more tests. We'll write more tests for our package, and discuss more advanced methods of testing and calculating code coverage in **Chapter 5: [Testing](#sec-05-testing)**.
+
+Running `pytest-cov` also creates a *`.coverage`* data file in the root of your package. It's regenerated every time you run your tests, so add it to your *`.gitignore`* file so you don't accidentally commit it:
+
+```bash
+$ echo ".coverage" >> .gitignore
+```
 
 For those using version control, commit the changes we've made to our package's tests to local and remote version control\index{version control}:
 
 ```bash
-$ git add pyproject.toml uv.lock
+$ git add pyproject.toml uv.lock .gitignore
 $ git commit -m "build: add pytest and pytest-cov as dev dependencies"
 $ git add tests/test_snakegrow.py
 $ git commit -m "test: add unit test for growth_rate"
@@ -755,22 +837,65 @@ Beyond correctness (which tests check), good packages also enforce consistent co
 - **Linting**\index{linting} analyses your code for potential errors, bad practices, and style violations — things like unused imports, undefined variables, or lines that are too long. Think of a linter as an automated code reviewer that flags problems without changing any files.
 - **Formatting**\index{formatting} automatically rewrites your code to follow a consistent style — consistent indentation, quote styles, line lengths, and so on. Unlike a linter, a formatter changes files in place.
 
-Historically, Python developers used separate tools for each task: `flake8`\index{flake8} for linting and `black`\index{black} for formatting (plus `isort` for import ordering). [`Ruff`](https://docs.astral.sh/ruff/)\index{Ruff} is a modern replacement that handles both linting and formatting in a single, extremely fast tool. It has become the community standard and is the tool we recommend throughout this book.
-
-Add `ruff` as a development dependency and run it on your package's source code:
+[`Ruff`](https://docs.astral.sh/ruff/)\index{Ruff} is a single, extremely fast tool that handles both linting and formatting, and it's the tool we recommend throughout this book. Add it as a development dependency:
 
 ```bash
 $ uv add --dev ruff
+```
+
+The `ruff check` command runs the linter over your code and reports any problems it finds, without changing your files. Let's run it on our package's source code:
+
+```bash
 $ uv run ruff check src/
+```
+
+```md
+I001 [*] Import block is un-sorted or un-formatted
+ --> src/snakegrow/plotting.py:1:1
+  |
+1 | / import matplotlib.pyplot as plt
+2 | | import pandas as pd
+  | |___________________^
+3 |
+4 |   def plot_growth_rate(data: pd.DataFrame):
+  |
+help: Organize imports
+...
+Found 2 errors.
+[*] 2 fixable with `--fix`.
+```
+
+Depending on exactly how you've laid out your code, you may see different issues, or none at all. Here, `ruff` is telling us that the import blocks at the top of our two modules aren't formatted the way it expects: Python's style guide, [PEP 8](https://peps.python.org/pep-0008/), recommends surrounding top-level function definitions with two blank lines, and we only used one. Issues marked with `[*]` can be fixed automatically by adding the `--fix` option:
+
+```bash
+$ uv run ruff check --fix src/
+```
+
+```md
+Found 2 errors (2 fixed, 0 remaining).
+```
+
+Next, the `ruff format` command rewrites your code in place so that it follows a consistent style:
+
+```bash
 $ uv run ruff format src/
 ```
 
 ```md
-All checks passed!
-3 files left unchanged
+1 file reformatted, 2 files left unchanged
 ```
 
-`ruff check` will report any linting issues; `ruff format` will reformat your code in place. We'll cover `ruff` configuration and integration with your development workflow in more detail in a later chapter.
+If you run `uv run ruff check src/` again, you'll now see `All checks passed!`. We'll cover configuring `ruff` and integrating it into your development workflow in more detail in a later chapter.
+
+For those using version control\index{version control}, commit these changes:
+
+```bash
+$ git add pyproject.toml uv.lock
+$ git commit -m "build: add ruff as a dev dependency"
+$ git add src/
+$ git commit -m "style: lint and format code with ruff"
+$ git push
+```
 
 ## Package documentation {#sec-03-package-documentation}
 
@@ -792,14 +917,14 @@ Documentation\index{documentation} describing what your package does and how to 
 The typical workflow for documenting a Python package consists of three steps:
 
 1. **Write documentation**: write documentation in a plain-text format.
-2. **Build documentation\index{documentation!build documentation}**: compile and render documentation into HTML using a documentation generator like `quarto`, `mkdocs` or `sphinx`.
-3. **Host documentation\index{documentation!host documentation} online**: share the built documentation online so it can be easily accessed by anyone with an internet connection, using a free service like [Read the Docs](https://readthedocs.org)\index{Read the Docs} or [GitHub Pages](https://pages.github.com)\index{GitHub Pages}.
+2. **Build documentation\index{documentation!build documentation}**: compile and render documentation into HTML using a documentation generator (we'll use `mkdocs`).
+3. **Host documentation\index{documentation!host documentation} online**: share the built documentation online so it can be easily accessed by anyone with an internet connection, using a free hosting service (we'll use [GitHub Pages](https://pages.github.com)\index{GitHub Pages}).
 
-In this section, we will walk through each of these steps in detail as we develop some documentation for our `snakegrow` package.
+In this section, we will walk through each of these steps in detail as we develop some documentation for our `snakegrow` package. Other tools exist for each of these steps, and we compare them in **Chapter 6: [Documentation](#sec-06-documentation)**.
 
 ### Writing documentation {#sec-03-writing-documentation}
 
-Python package documentation\index{documentation} is typically written in a plain-text markup format such as [Markdown](https://en.wikipedia.org/wiki/Markdown)\index{Markdown} (*.md*) or [reStructuredText](https://www.sphinx-doc.org/en/master/usage/restructuredtext/index.html)\index{reStructuredText} (*.rst*). With a plain-text markup language, documents are written in plain-text and a special syntax is used to specify how the text should be formatted when it is rendered by a suitable tool. We'll show an example of this below, but we'll be using the Markdown language in this book because it is widely used, and we feel it has a less verbose and more intuitive syntax than reStructuredText (check out the [Markdown Guide](https://www.markdownguide.org) to learn more about Markdown syntax).
+Python package documentation\index{documentation} is typically written in a plain-text markup format such as [Markdown](https://en.wikipedia.org/wiki/Markdown)\index{Markdown} (*.md*) or [reStructuredText](https://www.sphinx-doc.org/en/master/usage/restructuredtext/index.html)\index{reStructuredText} (*.rst*). With a plain-text markup language, documents are written in plain-text and a special syntax is used to specify how the text should be formatted when it is rendered by a suitable tool. We'll show an example of this below using Markdown, which is widely used and has concise, intuitive syntax (check out the [Markdown Guide](https://www.markdownguide.org) to learn more about Markdown syntax).
 
 Let's start with a *`README.md`*, a blank one of which was created for our `snakegrow` package already when we initialized our package with `uv init ...`.
 
@@ -818,14 +943,6 @@ snakegrow
 ```
 
 Fill the *`README.md`* with the following Markdown text:
-
-::: {.callout-tip}
-In the Markdown text below, the following syntax is used:
-
-- Headers are denoted with number signs (\#). The number of number signs corresponds to the heading level.
-- Code blocks are bounded by three back-ticks. A programming language can succeed the opening bounds to specify how the code syntax should be highlighted.
-- Links are defined using brackets \[\] to enclose the link text, followed by the URL in parentheses ().
-:::
 
 ````xml
 # snakegrow
@@ -860,11 +977,25 @@ The sample data in this package is derived from a USGS capture-recapture
 study of the San Francisco gartersnake (Rose et al., 2022).
 ````
 
+::: {.callout-tip}
+In the Markdown text below, the following syntax is used:
+
+- Headers are denoted with number signs (\#). The number of number signs corresponds to the heading level.
+- Code blocks are bounded by three back-ticks. A programming language can succeed the opening bounds to specify how the code syntax should be highlighted.
+- Links are defined using brackets \[\] to enclose the link text, followed by the URL in parentheses ().
+:::
+
 When we render this Markdown text later on with `mkdocs`, it will look like @fig-03-documentation-1a. We'll talk about `mkdocs` in **@sec-03-building-documentation**, but many other tools are also able to natively render Markdown documents (e.g., Jupyter, VS Code, GitHub, etc.), which is why it's so widely used.
 
 ![Rendered version of README.md.](images/03-documentation-1.png){#fig-03-documentation-1a width="100%" fig-alt="Rendered version of README.md."}
 
-This is a basic *`README.md`* for our project, take a look at the *`README.md`* of your favourite open-source package to find further inspiration for what you could include here. If you're planning on sharing your package with the world and making it open source, it is typical to include some other important pieces of documentation at the package root, as mentioned in @tbl-03-documentation, such as a *`LICENSE`*, which tells users how they can use your package code. GitHub's [Choose a License](https://choosealicense.com) tool is helpful here - it can provide you with the appropriate license for your use case, such as the very permissive MIT license:
+This is a basic *`README.md`* for our project, take a look at the *`README.md`* of your favourite open-source package to find further inspiration for what you could include here. If you're planning on sharing your package with the world and making it open source, it is typical to include some other important pieces of documentation at the package root, as mentioned in @tbl-03-documentation, such as a *`LICENSE`*, which tells users how they can use your package code. GitHub's [Choose a License](https://choosealicense.com) tool is helpful for picking one. We'll use the very permissive [MIT license](https://choosealicense.com/licenses/mit/) for `snakegrow`. Create a *`LICENSE`* file in your package's root directory, either using your favourite IDE or at the command line:
+
+```bash
+$ touch LICENSE
+```
+
+Then copy the MIT license text below into it, replacing `[year]` and `[fullname]` with the current year and your name:
 
 ```xml
 MIT License
@@ -899,8 +1030,8 @@ For those using version control\index{version control}, commit this work using t
 \newpage
 
 ```bash
-$ git add README.md
-$ git commit -m "docs: updated readme"
+$ git add README.md LICENSE
+$ git commit -m "docs: updated readme and added license"
 $ git push
 ```
 
@@ -932,6 +1063,7 @@ snakegrow
 ├── docs         <-------
 │   └─ index.md  <-------
 ├── mkdocs.yml   <-------
+├── LICENSE
 ├── README.md
 ├── pyproject.toml
 ├── src
@@ -967,7 +1099,7 @@ The *`index.md`* file will form the landing page of our documentation (the one w
 $ uv add --dev mkdocs-include-markdown-plugin
 ```
 
-The `mkdocs-include-markdown-plugin` allows us to include Markdwown files from outside our *`docs/`* directory in our documentation. We first need to enable the plugin by updating our `mkdocs.yml` configuration file:
+The `mkdocs-include-markdown-plugin` allows us to include Markdown files from outside our *`docs/`* directory in our documentation. We first need to enable the plugin by updating our `mkdocs.yml` configuration file:
 
 ``` {.yaml emphasize-lines="8"}
 site_name: snakegrow documentation
@@ -980,7 +1112,7 @@ plugins:
   - include-markdown
 ```
 
-Then we can use the following special `mkdocs-include-markdown-plugin` syntax in our *`index.md`* file to reference our *`README.md`* file:
+Then, delete the default content that `mkdocs new` put in *`docs/index.md`*, and replace it with the following special `mkdocs-include-markdown-plugin` syntax, which references our *`README.md`* file:
 
 ```xml
 {%
@@ -988,21 +1120,28 @@ Then we can use the following special `mkdocs-include-markdown-plugin` syntax in
 %}
 ```
 
-We can now have a sneak-peak at our documentation by running the following command:
+We can now have a sneak peek at our documentation by running the following command:
 
 ```bash
 $ uv run mkdocs serve
 ```
 
+```md
+...
+INFO    -  [10:42:01] Serving on http://127.0.0.1:8000/
+```
+
+`mkdocs serve` builds your documentation and starts a local web server, but it won't open anything for you. Open the URL printed in your terminal (by default, <http://127.0.0.1:8000/>) in your web browser to see your documentation, as shown in @fig-03-documentation-1b. The preview automatically refreshes as you edit your documentation files. When you're done, stop the server by pressing `Ctrl+C` in your terminal.
+
 ![The documentation homepage generated by mkdocs.](images/03-documentation-1.png){#fig-03-documentation-1b width="100%" fig-alt="The documentation homepage generated by mkdocs."}
 
-To build our documentation into the actual HTML, CSS and JavaScript source files that give us this preview, we can simply run the command:
+`mkdocs serve` is ideal for previewing your documentation while you write it, but it only builds your site temporarily, for the preview. To build your documentation into actual HTML, CSS, and JavaScript files that could be shared or hosted, run:
 
 ```bash
 $ uv run mkdocs build
 ```
 
-This will output your static site content into a *`site/`* directory in the root of your package. Since this directory is generated and can always be recreated by re-running `mkdocs build`, add it to your *`.gitignore`* file (do this before your first build, so you don't accidentally commit it):
+This will output your static site content into a *`site/`* directory in the root of your package. You won't usually need to run this command yourself: for previewing, use `mkdocs serve`, and when it's time to publish, the command we'll use in **@sec-03-hosting-documentation-online** builds and deploys your documentation in one step. Since the *`site/`* directory is generated and can always be recreated, add it to your *`.gitignore`* file so you don't accidentally commit it:
 
 ```bash
 $ echo "site/" >> .gitignore
@@ -1017,7 +1156,7 @@ If using version control\index{version control}, commit your work using the foll
 \newpage
 
 ```bash
-$ git add mkdocs.yml docs/
+$ git add mkdocs.yml docs/ .gitignore
 $ git commit -m "docs: created documentation framework with mkdocs"
 $ git add pyproject.toml uv.lock
 $ git commit -m "build: added dev dependencies for building docs"
@@ -1035,7 +1174,6 @@ General docstring convention in Python is described in [Python Enhancement Propo
 3. Parameter types and descriptions.
 4. Returned value types and descriptions.
 5. Example usage.
-6. Potentially more.
 
 There are different "docstring styles" used in Python to organize this information, such as [numpydoc style](https://numpydoc.readthedocs.io/en/latest/format.html#docstring-standard), [Google style](https://github.com/google/styleguide/blob/gh-pages/pyguide.md#38-comments-and-docstrings), and [sphinx style](https://sphinx-rtd-tutorial.readthedocs.io/en/latest/docstrings.html#the-sphinx-docstring-format). We'll be using the numpydoc style for our `snakegrow` package. In the numpydoc style:
 
@@ -1055,7 +1193,7 @@ There are different "docstring styles" used in Python to organize this informati
 
 - Output values use the same syntax above, but specifying the `name` is optional.
 
-We show a numpydoc style docstring for our `growth_rate()` function below:
+Below is a numpydoc style docstring for our `growth_rate()` function. Copy it into the `growth_rate()` function in *`src/snakegrow/snakegrow.py`*, replacing the one-line docstring that's currently there:
 
 ```python
 def growth_rate(start_mm: float, end_mm: float, days: int) -> float:
@@ -1085,7 +1223,11 @@ def growth_rate(start_mm: float, end_mm: float, days: int) -> float:
 
 Notice that the example in the `Examples` section above is written exactly as it would be typed and run in a Python interpreter, including the expected output. This isn't just for readability — it also means `pytest` can run this exact docstring as a test and confirm its output stays correct. We cover this technique, called a "doctest", in **Chapter 5: [Testing](#sec-05-testing)**.
 
-This docstring can be accessed by users of our package by using the `help()` function in a Python interpreter:
+Users of your package can read its docstrings using the `help()` function. Let's try it: start a new Python session and call `help()` on `growth_rate()`:
+
+```bash
+$ uv run python3.12
+```
 
 ```python
 >>> from snakegrow.snakegrow import growth_rate
@@ -1106,7 +1248,7 @@ growth_rate(start_mm: float, end_mm: float, days: int) -> float
 You can add information to your docstrings at your discretion — you won't always need all the sections above, and in some cases you may want to include additional sections from the numpydoc style [documentation](https://numpydoc.readthedocs.io/en/latest/format.html#docstring-standard). We've documented the remaining functions from our `snakegrow` package as below. If you're following along with this tutorial, copy these docstrings into the functions in the `snakegrow.snakegrow` and `snakegrow.plotting` modules:
 
 ```python
-def load_growth_data(path: str):
+def load_growth_data(path: str) -> pd.DataFrame:
     """Load gartersnake growth data from a CSV file into a DataFrame.
 
     Parameters
@@ -1127,7 +1269,7 @@ def load_growth_data(path: str):
 ```
 
 ```python
-def add_growth_rate(data):
+def add_growth_rate(data: pd.DataFrame) -> pd.DataFrame:
     """Add a growth rate column to a gartersnake growth DataFrame.
 
     Parameters
@@ -1155,7 +1297,7 @@ def add_growth_rate(data):
 \newpage
 
 ```python
-def plot_growth_rate(data):
+def plot_growth_rate(data: pd.DataFrame):
     """Plot growth rate against starting body length, coloured by sex.
 
     Parameters
@@ -1166,8 +1308,9 @@ def plot_growth_rate(data):
 
     Returns
     -------
-    matplotlib.collections.PathCollection
-        Scatter plot of growth rate vs. starting body length.
+    matplotlib.figure.Figure
+        Scatter plot of growth rate vs. starting body length, with a
+        legend distinguishing sexes by colour.
 
     Examples
     --------
@@ -1177,13 +1320,17 @@ def plot_growth_rate(data):
     >>> plot_growth_rate(data)
     """
     colors = {"male": "tab:blue", "female": "tab:orange", "unknown": "tab:gray"}
-    fig = plt.scatter(
-        data["body_length_start_mm"],
-        data["growth_rate_mm_per_day"],
-        c=data["sex"].map(colors),
-    )
-    plt.xlabel("Body length at first capture (mm)")
-    plt.ylabel("Growth rate (mm/day)")
+    fig, ax = plt.subplots()
+    for sex, group in data.groupby("sex"):
+        ax.scatter(
+            group["body_length_start_mm"],
+            group["growth_rate_mm_per_day"],
+            color=colors[sex],
+            label=sex,
+        )
+    ax.set_xlabel("Body length at first capture (mm)")
+    ax.set_ylabel("Growth rate (mm/day)")
+    ax.legend(title="Sex")
     return fig
 ```
 
@@ -1199,7 +1346,7 @@ We then need to modify our *`mkdocs.yml`* as follows:
 
 1. Add `mkdocstrings` to the plugins list;
 2. Configure `mkdocstrings` to use `docstring_style: numpy`, and allow recursive discovery of functions in each modules by specifying `show_submodules: true`; and,
-3. Add an API Reference page to our `nav` configuration (using a document we are abaout to create called *`api.md`*):
+3. Add an API Reference page to our `nav` configuration (using a document we are about to create called *`api.md`* in the `docs` directory):
 
 ``` {.yaml emphasize-lines="6, 10-15"}
 site_name: snakegrow documentation
@@ -1219,7 +1366,7 @@ plugins:
             show_submodules: true
 ```
 
-Create *`api.md`* now and fill it with the following Markdwon text to populate it with a full API reference of our package during documentation building:
+Create *`docs/api.md`* now and fill it with the following Markdown text to populate it with a full API reference of our package during documentation building:
 
 ```xml
 # API Reference
@@ -1265,7 +1412,7 @@ $ uv add --dev mkdocs-jupyter notebook
 
 Now in *`mkdocs.yml`* we'll add a new section to `nav` for our "usage example" document and add the `mkdocs-jupyter` extension to the plugins list:
 
-``` {.yaml emphasize-lines="6, 17-18"}
+``` {.yaml emphasize-lines="6, 17-19"}
 site_name: snakegrow documentation
 theme:
   name: material
@@ -1284,10 +1431,11 @@ plugins:
             show_submodules: true
   - mkdocs-jupyter:
       execute: true
+      cache: false
 ```
 
 ::: {.callout-note}
-The `execute: true` option means our Jupyter notebook will be executed each time the documentation is run, so that it will be using the current version of your package in the examples.
+The `execute: true` option means our Jupyter notebook will be executed each time the documentation is built, so that the examples always use the current version of your package. By default, `mkdocs-jupyter` also caches executed notebooks (in a *`.cache/`* directory) and only re-executes a notebook when the notebook file itself changes, not when your package's code changes. Setting `cache: false` turns this off, so changes to your package always show up in your examples.
 :::
 
 As explained in the Jupyter Notebook [documentation](https://jupyter-notebook.readthedocs.io/en/stable/), notebooks are comprised of "cells", which can contain Python code or Markdown text. This means you can use both text (Markdown) and Python code to illustrate how to use your package. Let's now create a Jupyter Notebook example document at *`docs/example.ipynb`*. First, open the Jupyter Notebook application using the following command from the root package directory:
@@ -1303,12 +1451,16 @@ If you're developing your Python package in an IDE\index{integrated development 
 Use the Jupyter interface to create a Jupyter Notebook example document at *`docs/example.ipynb`*. Copy the brief example below into a cell so you can see how the output is rendered in your documentation:
 
 ```python
+import matplotlib.pyplot as plt
 from snakegrow.snakegrow import load_growth_data, add_growth_rate
 from snakegrow.plotting import plot_growth_rate
 
-data = add_growth_rate(load_growth_data("../sample-data/gartersnake_growth.csv"))
+data = add_growth_rate(load_growth_data("../gartersnake_growth.csv"))
 plot_growth_rate(data)
+plt.show()
 ```
+
+There are two things worth noting in this code. First, the `../` in the file path: our notebook lives in *`docs/`*, and both Jupyter and `mkdocs-jupyter` run it from that directory, so we point one level up to the project root, where we saved the CSV in **@sec-03-adding-dependencies-to-your-package**. Second, the `plt.show()` at the end: `plot_growth_rate()` returns the `matplotlib` figure it creates, and in a Jupyter notebook a figure that's also the last value in a cell gets displayed twice. Ending the cell with `plt.show()` means the plot is displayed just once.
 
 Now when we build our documentation, this Jupyter Notebook(s) will be rendered into it, including any output from the cells.
 
@@ -1318,7 +1470,7 @@ $ uv run mkdocs serve
 
 ![A simple Jupyter Notebook using code from snakegrow.](images/03-jupyter-example-1.png){#fig-03-jupyter-example-1 width="100%" fig-alt="A simple Jupyter Notebook using code from snakegrow."}
 
-Figure @fig-03-jupyter-example-2 below shows an example of a more comprehensive notebook demonstrating the use of `snakegrow`. You don't need to copy this example, but what's important to note is that the code and outputs are generated using our package itself, they have not been written manually, and you can thus generate comprehensive, and reproducible examples of using your package.
+@fig-03-jupyter-example-2 below shows an example of a more comprehensive notebook demonstrating the use of `snakegrow`. You don't need to copy this example, but what's important to note is that the code and outputs are generated using our package itself, they have not been written manually, and you can thus generate comprehensive, and reproducible examples of using your package.
 
 ![Jupyter Notebook demonstrating an example workflow using the snakegrow package.](images/03-jupyter-example-2.png){#fig-03-jupyter-example-2 width="100%" fig-alt="Jupyter Notebook demonstrating an example workflow using the snakegrow package."}
 
@@ -1397,6 +1549,12 @@ People with access to your GitHub repository can actually `pip install` your pac
 
 ## Building and distributing your package {#sec-03-building-and-distributing-your-package}
 
+::: {.callout-note}
+**Build backends and `pyproject.toml`**\index{build backend}\index{pyproject.toml}
+
+The `pyproject.toml` file is the modern standard for Python package configuration, introduced by [PEP 518](https://peps.python.org/pep-0518/) and extended by [PEP 621](https://peps.python.org/pep-0621/). It separates *what* your package is (its name, version, and dependencies, declared under `[project]`) from *how* it is built (the `[build-system]` table). The `[build-system]` table names a **build backend** — a library responsible for turning your source code into an installable distribution. `uv init --lib` configures `uv`'s own build backend (`uv_build`) by default, though other backends such as `hatchling`, `setuptools`, and `flit-core` serve the same role and follow the same interface, defined by [PEP 517](https://peps.python.org/pep-0517/). This design means the tool you use to manage your project (`uv`, or anything else) and the tool that actually builds the package are decoupled — a deliberate choice to prevent the ecosystem from being locked to any single workflow.
+:::
+
 ### Building your package {#sec-03-building-your-package}
 
 Right now, our package is a collection of files and folders that is difficult to share with others. The solution to this problem is to create a "distribution package\index{distribution}". A distribution package is a single archive file containing all the files and information necessary to install a package using a tool like `pip`\index{pip}. Distribution packages are often called "distributions" for short and they are how packages are shared in Python and installed by users, typically with the command `pip install <some-package>`.
@@ -1412,8 +1570,8 @@ $ uv build
 ```
 
 ```md
-Building source distribution (uv build backend)...
-Building wheel from source distribution (uv build backend)...
+Building source distribution...
+Building wheel from source distribution...
 Successfully built dist/snakegrow-0.1.0.tar.gz
 Successfully built dist/snakegrow-0.1.0-py3-none-any.whl
 ```
@@ -1431,6 +1589,7 @@ snakegrow
 ├── docs
 │   └─ ...
 ├── mkdocs.yml
+├── LICENSE
 ├── README.md
 ├── pyproject.toml
 ├── src
@@ -1440,36 +1599,32 @@ snakegrow
 └── uv.lock
 ```
 
-Those two new files are the sdist and wheel for our `snakegrow` package. A user could now easily install our package\index{installable Python package} if they had one of these distributions by using `pip install`. For example, to install the wheel (the preferred distribution type), you could enter the following in a terminal:
+Those two new files are the sdist and wheel for our `snakegrow` package. A user could now install our package\index{installable Python package} from one of these distributions with a tool like `pip`. Let's check that our distributions actually install and work. We don't want to install them into our project's own environment, though, because it already contains the editable install of `snakegrow` we're using for development. Instead, we can use `uv run` to install the wheel (the preferred distribution type) into a temporary, throwaway environment and run some code with it:
 
 ```bash
-$ cd dist/
-$ uv pip install snakegrow-0.1.0-py3-none-any.whl
+$ uv run --isolated --no-project --with dist/snakegrow-0.1.0-py3-none-any.whl \
+  python3.12 -c "from snakegrow.snakegrow import growth_rate; print(growth_rate(500, 600, 100))"
 ```
 
 ```md
-Processing ./snakegrow-0.1.0-py3-none-any.whl
-...
-Successfully installed snakegrow-0.1.0
+Installed 13 packages in 47ms
+1.0
 ```
 
-To install using the sdist, you would have to unpack the sdist archive before running `pip install`. The procedure for this varies depending on your specific operating system. For example, on Mac OS, the command line tool `tar` with argument `x` (extract the input file), `z` (gunzip the input file), `f` (apply operations to the provided input file) can be used to unpack the sdist:
+There's a bit going on in that command. `--with` installs the given distribution into a temporary environment, `--isolated` and `--no-project` tell `uv` to keep that environment separate from our project and its *`.venv`*, and `python3.12 -c "..."` runs a short snippet of Python code in it. When the command finishes, the temporary environment is discarded and our development environment is left untouched. Thanks to the src layout, Python can't accidentally import our package from the *`src/`* directory here either, so we know we're really testing the installed wheel.
+
+Installing from the sdist works the same way:
 
 ```bash
-$ tar xzf snakegrow-0.1.0.tar.gz
-$ uv pip install snakegrow-0.1.0/
+$ uv run --isolated --no-project --with dist/snakegrow-0.1.0.tar.gz \
+  python3.12 -c "from snakegrow.snakegrow import growth_rate; print(growth_rate(500, 600, 100))"
 ```
 
-\newpage
-
 ```md
-Processing ./snakegrow-0.1.0-py3-none-any.whl
-  Installing build dependencies ... done
-    Getting requirements to build wheel ... done
-    Preparing wheel metadata ... done
-...
-Successfully built snakegrow
-Successfully installed snakegrow-0.1.0
+   Building snakegrow @ file:///.../snakegrow/dist/snakegrow-0.1.0.tar.gz
+      Built snakegrow @ file:///.../snakegrow/dist/snakegrow-0.1.0.tar.gz
+Installed 13 packages in 21ms
+1.0
 ```
 
 Note in the output above how installing from an sdist requires a build step prior to installation. The sdist is first built into a wheel, which is then installed. For those interested, we discuss the nuances of building and installing packages from sdists and wheels in **@sec-04-package-distribution-and-installation**.
