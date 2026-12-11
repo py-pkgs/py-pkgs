@@ -2,11 +2,11 @@
 
 **Chapter 3: [The Whole Game: How to Package a Python](#sec-03-how-to-package-a-python)** provided a practical overview of how to create, install, and distribute a Python package. This chapter now goes into more detail about what a Python package actually is, digging deeper into how packages are structured, installed, and distributed.
 
-We begin with a discussion of how modules and packages are represented in Python and why they are used\index{package structure}. We then discuss some more advanced package structure topics, such as controlling the import behavior of a package and including non-code files, like data. The chapter finishes with a discussion of what package distributions\index{distribution} are, how to build them, and how they are installed. Along the way, we'll demonstrate key concepts by continuing to develop our `pycounts` package from the previous chapter.
+We begin with a discussion of how modules and packages are represented in Python and why they are used\index{package structure}. We then discuss some more advanced package structure topics, such as controlling the import behavior of a package and including non-code files, like data. The chapter finishes with a discussion of what package distributions\index{distribution} are, how to build them, and how they are installed. Along the way, we'll demonstrate key concepts by continuing to develop our `snakegrow` package from the previous chapter.
 
 ## Packaging fundamentals {#sec-04-packaging-fundamentals}
 
-We'll begin this chapter by exploring some of the lower-level implementation details related to what packages are, how they're structured, and how they're used in Python. 
+We'll begin this chapter by exploring some of the lower-level implementation details related to what packages are, how they're structured, and how they're used in Python.
 
 All data in a Python program are represented by objects or by relations between objects. For example, integers and functions are kinds of Python objects. We can find the type of a Python object using the `type()` function. For example, the code below, run in a Python interpreter, creates an integer object and a function object mapped to the names `a` and `hello_world`, respectively:
 
@@ -129,30 +129,24 @@ pkg
     └── module2.py
 ```
 
-Put simply, packages provide another level of abstraction for our code and allow us to organize related modules under a single package namespace. It's helpful to think of a package as a module containing other modules. In fact, this is pretty much how Python treats packages. Regardless of whether you `import` a single, standalone module (i.e., a *.py* file) or a package (i.e., a directory), Python will create a module object in the current namespace. For example, let's import the `pycounts` package we created in **Chapter 3: [The Whole Game: How to Package a Python](#sec-03-how-to-package-a-python)** and check its type (recall that this package contains two modules; *`pycounts.py`* and *`plotting.py`*): 
-
-::: {.callout-warning}
-## Attention
-
-If you're following on from **Chapter 3: [The Whole Game: How to Package a Python](#sec-03-how-to-package-a-python)** and created a virtual environment for your `pycounts` package using `conda`, as we did in **@sec-03-create-a-virtual-environment**, be sure to activate that environment before continuing with this chapter by running `conda activate pycounts` at the command line.
-:::
+Put simply, packages provide another level of abstraction for our code and allow us to organize related modules under a single package namespace. It's helpful to think of a package as a module containing other modules. In fact, this is pretty much how Python treats packages. Regardless of whether you `import` a single, standalone module (i.e., a *.py* file) or a package (i.e., a directory), Python will create a module object in the current namespace. For example, let's import the `snakegrow` package we created in **Chapter 3: [The Whole Game: How to Package a Python](#sec-03-how-to-package-a-python)** and check its type (recall that this package contains two modules; *`snakegrow.py`* and *`plotting.py`*):
 
 ```python
->>> import pycounts
->>> type(pycounts)
+>>> import snakegrow
+>>> type(snakegrow)
 ```
 
 ```md
 module
 ```
 
-Note that despite importing our `pycounts` package (which contains two modules), Python still created a single module object. Just as before, we can access the contents of our package via dot notation. For example, we can import the `plot_words()` function from the `plotting` module of the `pycounts` package using the following syntax:
+Note that despite importing our `snakegrow` package (which contains two modules), Python still created a single module object. Just as before, we can access the contents of our package via dot notation. For example, we can import the `plot_growth_rate()` function from the `plotting` module of the `snakegrow` package using the following syntax:
 
 \newpage
 
 ```python
->>> from pycounts.plotting import plot_words
->>> type(plot_words)
+>>> from snakegrow.plotting import plot_growth_rate
+>>> type(plot_growth_rate)
 ```
 
 ```md
@@ -170,35 +164,33 @@ When importing a package or module, Python searches for it in the default list o
 
 ```md
 ['',
- '/opt/miniconda/base/envs/pycounts/lib/python312.zip',
- '/opt/miniconda/base/envs/pycounts/lib/python3.12',
- '/opt/miniconda/base/envs/pycounts/lib/python3.12/lib-dynload',
- '/opt/miniconda/base/envs/pycounts/lib/python3.12/site-packages']
+ '.../python3.12.zip',
+ '.../python3.12',
+ '.../python3.12/lib-dynload',
+ '.../snakegrow/.venv/lib/python3.12/site-packages']
 ```
 
 ::: {.callout-note}
-The list of directories shown by `sys.path` will change depending on how you installed Python and whether or not you're in a virtual environment. The empty string at the start of the list represents the current directory.
+The list of directories shown by `sys.path` will change depending on how you installed Python and whether or not you're in a virtual environment. The empty string at the start of the list represents the current directory. We've elided the machine-specific prefix of each path above (`...`) since it will differ depending on where `uv` installed Python and your project on your own computer — but the *shape* of the list, ending in your project's *`.venv/lib/python3.12/site-packages`*, is what you should expect to see.
 :::
 
-But when importing something from a package, Python uses the `__path__` attribute of the package to look for that something, rather than the paths in `sys.path`. For example, let's check the `__path__` attribute of the `pycounts` object:
+But when importing something from a package, Python uses the `__path__` attribute of the package to look for that something, rather than the paths in `sys.path`. For example, let's check the `__path__` attribute of the `snakegrow` object:
 
 ```python
->>> pycounts.__path__
+>>> snakegrow.__path__
 ```
 
 ```md
-['/Users/tomasbeuzen/pycounts/src/pycounts']
+['.../snakegrow/src/snakegrow']
 ```
 
-::: {.callout-warning}
-## Attention
-
-In **@sec-03-installing-your-package** we discussed how `poetry`, the tool we're using to develop our `pycounts` package, installs packages in "editable" mode\index{editable install} meaning that it installs a link to your package's code on your computer, and that's what we see in the output above. If you install `pycounts` (or any other package) using `pip install` or `conda install` and check its `__path__` attribute you would see a path including a *`site-packages/`* directory, which is where Python puts installed packages by default, e.g.: `['/opt/miniconda/base/envs/pycounts/lib/python3.12/site-packages/pycounts']`.
+::: {.callout-note}
+In **@sec-03-installing-your-package** we discussed how `uv` installs locally-developed packages in "editable" mode\index{editable install} by default, meaning that it installs a link to your package's code on your computer, and that's what we see in the output above — the path points straight at our project's *`src/snakegrow`* directory. If you instead install `snakegrow` (or any other package) non-editably, say from one of the distributions we built in **@sec-03-building-your-package**, and check its `__path__` attribute, you would see a path including your environment's *`site-packages/`* directory instead, e.g.: `['.../snakegrow/.venv/lib/python3.12/site-packages/snakegrow']`.
 
 We'll talk more about package installation in **@sec-04-package-distribution-and-installation**.
 :::
 
-What this all means is that when you type `import pycounts.plotting`, Python first searches for a module or package called `pycounts` in the list of search paths defined by `sys.path`. If `pycounts` is a package, it then searches for a `plotting` module or subpackage using `pycounts.__path__` as the search path (rather than `sys.path`). At this point, we're straying into the nuances of Python's import system and digressing from the scope of this book, but interested readers can read more about Python's import system in the Python [documentation](https://docs.python.org/3/reference/import.html).
+What this all means is that when you type `import snakegrow.plotting`, Python first searches for a module or package called `snakegrow` in the list of search paths defined by `sys.path`. If `snakegrow` is a package, it then searches for a `plotting` module or subpackage using `snakegrow.__path__` as the search path (rather than `sys.path`). At this point, we're straying into the nuances of Python's import system and digressing from the scope of this book, but interested readers can read more about Python's import system in the Python [documentation](https://docs.python.org/3/reference/import.html).
 
 Ultimately, the important takeaway message from this section is that packages are a collection of Python modules. They help us better organize and access our code, as well as distribute it to others, as we'll discuss in **@sec-04-package-distribution-and-installation**.
 
@@ -221,9 +213,9 @@ pkg
 
 The *`__init__.py`* tells Python to treat a directory as a package (or subpackage). It is common for *`__init__.py`* files to be empty, but they can also contain helpful initialization code to run when your package is imported, as we'll discuss in **@sec-04-the-init-file**.
 
-The above structure satisfies the criteria for a Python package, and you would be able to `import`\index{import} content from this package on your local computer if it was in the current working directory (or if its path had been manually added to `sys.path`). But this package lacks the content required to make it installable\index{installable Python package}. 
+The above structure satisfies the criteria for a Python package, and you would be able to `import`\index{import} content from this package on your local computer if it was in the current working directory (or if its path had been manually added to `sys.path`). But this package lacks the content required to make it installable\index{installable Python package}.
 
-To create an installable package, we need a tool capable of installing and building packages. Currently the most common tools used for package development are `poetry`\index{poetry}, `flit`\index{flit}, and `setuptools`\index{setuptools}. In this book, we use `poetry`, but we'll compare these tools later in **@sec-04-packaging-tools**. Regardless of the tool you use, it will rely on a configuration file(s) that defines the metadata and installation instructions for your package. In a `poetry`-managed project, that file is the *`pyproject.toml`*\index{pyproject.toml}. It's also good practice to include a README in your package's root directory to provide high-level information about the package, and to put the Python code of your package in a *`src/`* directory (we'll discuss why this is in **@sec-04-the-source-layout**). Thus, the structure for an installable package looks more like this:
+To create an installable package, we need a tool capable of installing and building packages. In this book we use `uv`\index{uv}, but other common tools include `hatch`, `pdm`, and `flit`; we compare backends like `hatchling`, `setuptools`, and `uv_build` in **@sec-04-packaging-tools**. Regardless of the tool you use, it will rely on a configuration file that defines the metadata and installation instructions for your package — for a `uv`-managed project, that file is the *`pyproject.toml`*\index{pyproject.toml}, as we saw in **@sec-03-installing-your-package**. It's also good practice to include a README in your package's root directory to provide high-level information about the package, and to put the Python code of your package in a *`src/`* directory (we'll discuss why this is in **@sec-04-the-source-layout**). Thus, the structure for an installable package looks more like this:
 
 ```md
 pkg
@@ -238,11 +230,10 @@ pkg
 └── pyproject.toml
 ```
 
-The above structure is suitable for a simple package, or one intended solely for personal use. But most packages include many more bells and whistles than this, such as detailed documentation\index{documentation}, tests\index{tests}, and more, as we saw in **Chapter 3: [The Whole Game: How to Package a Python](#sec-03-how-to-package-a-python)**. The `pycounts` package we created in that chapter is a more typical example of a Python package structure:
+The above structure is suitable for a simple package, or one intended solely for personal use. But most packages include many more bells and whistles than this, such as detailed documentation\index{documentation}, tests\index{tests}, and more, as we saw in **Chapter 3: [The Whole Game: How to Package a Python](#sec-03-how-to-package-a-python)**. The `snakegrow` package we created in that chapter is a more typical example of a Python package structure:
 
 ```md
-pycounts
-├── .readthedocs.yml
+snakegrow
 ├── CHANGELOG.md
 ├── CONDUCT.md
 ├── CONTRIBUTING.md
@@ -252,27 +243,115 @@ pycounts
 ├── README.md
 ├── pyproject.toml
 ├── src
-│   └── pycounts
+│   └── snakegrow
 │       ├── __init__.py
 │       ├── plotting.py
-│       └── pycounts.py
-└── tests
-    └── ...
+│       └── snakegrow.py
+├── tests
+│   └── ...
+└── uv.lock
 ```
 
 Not all of this content will be included in the version of your package that you install or distribute to others. Typically, it's just the Python code (in the *`src/`* directory) that forms the installable version of your package (but we'll show how you can specify additional content to include in **@sec-04-including-non-code-files-in-a-package**). The rest of the content, like documentation and tests, exists to support development, and this content is not needed by the users of your package, so it's usually shared (if desired) via a collaborative medium like GitHub\index{GitHub}, where other developers can access and contribute to it.
 
 ::: {.callout-note}
-The package structure described in this section is technically called a "regular package" in Python, and it is what the vast majority of Python packages and developers use. However, Python also supports a second type of package known as a "namespace package\index{namespace package}". Namespace packages are a way of splitting a single Python package across multiple directories. Unlike regular packages, where all contents live in the same directory hierarchy, namespace packages can be formed from directories in different locations on a file system and do not contain an *`__init__.py`* file.
-
-\newpage
-
-The main reason a developer might want to use a namespace package is if they wish to develop, install, and distribute portions of a package separately, or if they want to combine packages that reside on different locations on their file system. However, namespace packages can be a confusing topic for beginners and the majority of developers will never create a namespace package so we won't discuss them further in this book. Instead we refer readers interested in learning more about them to [PEP 420](https://www.python.org/dev/peps/pep-0420/) and the Python [documentation](https://docs.python.org/3/reference/import.html#namespace-packages). As a result, when we use the term "package" in this book, we specifically mean "regular package".
+The package structure described in this section is technically called a "regular package" in Python, and it is what the vast majority of Python packages and developers use. Python also supports a second type of package known as a "namespace package\index{namespace package}" — a way of splitting a single package's namespace across multiple, independently-installable distributions, with no *`__init__.py`* file at the shared level. Namespace packages are less common than regular packages, but they're not as rare or as advanced a topic as they might seem, and a growing number of real-world package families (such as Microsoft's `azure-*` SDKs, which all share an `azure` namespace) are built this way. We walk through a worked example next.
 :::
+
+### Namespace packages {#sec-04-namespace-packages}
+
+A namespace package\index{namespace package}\index{PEP 420} lets two or more *separately built, separately versioned, separately installed* distributions contribute modules to the same top-level name. This is useful when:
+
+- Different teams want to own and release different parts of a package family on their own schedule (e.g., a `snakegrow-core` team and a `snakegrow-plotting` team).
+- You want users to be able to install only the pieces they need (`pip install snakegrow-core`, without pulling in plotting dependencies they don't use), while still importing everything through one consistent top-level name.
+- You're combining genuinely separate packages that happen to share a logical namespace, without needing a single team to own a single monolithic distribution.
+
+The mechanism, standardised in [PEP 420](https://peps.python.org/pep-0420/), is simple: if Python can't find a regular package (one with an *`__init__.py`*) for a given name anywhere on `sys.path`, but it *does* find one or more plain directories with that name (no *`__init__.py`*), it stitches them together into a single namespace package whose `__path__` lists every contributing directory.
+
+Let's see this in practice with two small, independent distributions — `corp-data` and `corp-viz` — that both contribute to a shared `corp` namespace. Each is its own package, with its own *`pyproject.toml`*, built and installed completely independently of the other:
+
+```md
+corp-data                       corp-viz
+├── pyproject.toml              ├── pyproject.toml
+└── src                         └── src
+    └── corp                        └── corp
+        └── data                        └── viz
+            └── __init__.py                └── __init__.py
+```
+
+Notice that neither tree has an *`__init__.py`* in the shared *`corp/`* directory — only in the leaf subpackages (*`corp/data`* and *`corp/viz`*). This is what tells Python's import system that `corp` itself is a namespace, not a regular package. With `uv_build`\index{uv_build}, we tell the backend this directly, using the `module-name` and `namespace` settings under `[tool.uv.build-backend]`:
+
+```toml
+[project]
+name = "corp-data"
+version = "0.1.0"
+requires-python = ">=3.12"
+
+[tool.uv.build-backend]
+module-name = "corp.data"
+namespace = true
+
+[build-system]
+requires = ["uv_build>=0.11.32,<0.12.0"]
+build-backend = "uv_build"
+```
+
+(`corp-viz`'s *`pyproject.toml`* is identical, except `name = "corp-viz"` and `module-name = "corp.viz"`.) Building each distribution confirms the backend does exactly what we'd expect — no *`corp/__init__.py`* anywhere in either wheel:
+
+```bash
+$ cd corp-data && uv build
+```
+
+```md
+Building wheel from source distribution (uv build backend)...
+Successfully built dist/corp_data-0.1.0-py3-none-any.whl
+```
+
+```bash
+$ unzip -l dist/corp_data-0.1.0-py3-none-any.whl
+```
+
+```md
+  Length  Name
+--------  ----
+       0  corp/
+       0  corp/data/
+      45  corp/data/__init__.py
+       0  corp_data-0.1.0.dist-info/
+      81  corp_data-0.1.0.dist-info/WHEEL
+     120  corp_data-0.1.0.dist-info/METADATA
+     287  corp_data-0.1.0.dist-info/RECORD
+```
+
+Now, installing *both* distributions into the same environment — exactly as a user would, with two separate `pip install` or `uv add` commands — merges them into one `corp` namespace:
+
+```bash
+$ uv run --isolated --no-project \
+  --with corp-data/dist/corp_data-0.1.0-py3-none-any.whl \
+  --with corp-viz/dist/corp_viz-0.1.0-py3-none-any.whl \
+  python -c "import corp.data, corp.viz, corp; print(corp.data.load()); print(corp.viz.plot()); print(list(corp.__path__))"
+```
+
+```md
+Installed 2 packages in 1ms
+loaded by corp.data
+plotted by corp.viz
+['.../site-packages/corp']
+```
+
+Both `corp.data` and `corp.viz` are importable, and `corp.__path__` shows that Python has merged the contributions from both installed distributions into a single namespace, even though neither package has ever heard of the other and each was built and versioned independently.
+
+::: {.callout-warning}
+## Attention
+
+A directory can be *either* a regular package (has an *`__init__.py`*) *or* contribute to a namespace package (doesn't) — not both at once, and not inconsistently across installed distributions sharing that name. Mixing the two for the same top-level name is possible but confusing, and a common source of hard-to-diagnose import errors. If you're designing a namespace package from scratch, keep the shared top-level directory (*`corp/`* above) free of *`__init__.py`* in every contributing distribution, and put all your actual code — and any *`__init__.py`* files you do want — one level down, as we did with *`corp/data`* and *`corp/viz`*.
+:::
+
+Namespace packages are a more advanced topic than most of what's in this book, and most developers will never need to create one — but as the example above shows, when you do need to split a package family across independently-releasable pieces, `uv`'s `namespace = true` setting makes it straightforward. For more detail, see [PEP 420](https://peps.python.org/pep-0420/) and the Python [documentation](https://docs.python.org/3/reference/import.html#namespace-packages) on namespace packages.
 
 ### Package and module names {#sec-04-package-and-module-names}
 
-When building a package, it's important to select appropriate names for your package and its modules. Python package naming\index{package name} guidelines and conventions are described in [Python Enhancement Proposal (PEP) 8](https://www.python.org/dev/peps/pep-0008/) and [PEP 423](https://www.python.org/dev/peps/pep-0423/). The fundamental guidelines are:
+When building a package, it's important to select appropriate names for your package and its modules. Python package naming\index{package name} guidelines and conventions are described in [Python Enhancement Proposal (PEP) 8](https://www.python.org/dev/peps/pep-0008/) and [PEP 423](https://www.python.org/dev/peps/pep-0423/) (though PEP 423 was ultimately deferred, its naming guidance is still widely followed in practice). The fundamental guidelines are:
 
 - Packages and modules should have a single, short, all-lowercase name.
 - Underscores can be used to separate words in a name if it improves readability, but their use is typically discouraged.
@@ -281,11 +360,22 @@ In terms of the actual name chosen for a module or package, it may be helpful to
 
 1. **Meaningful**: the name should reflect the functionality of the package.
 2. **Memorable**: the name should be easy for users to find, remember, and relate to other relevant packages.
-3. **Manageable**: remember that users of your package will access its contents/namespace via dot notation. Make it as quick and easy as possible for them to do this by keeping your names short and sweet. For example, imagine if we called our `pycounts` package something like `wordcountingpackage`. Every time a user wanted to access the `plot_words()` function from the `plotting` module, they'd have to write this: `from wordcountingpackage.plotting import plot_words()` — yikes!
+3. **Manageable**: remember that users of your package will access its contents/namespace via dot notation. Make it as quick and easy as possible for them to do this by keeping your names short and sweet. For example, imagine if we called our `snakegrow` package something like `gartersnakegrowthanalysistoolkit`. Every time a user wanted to access the `plot_growth_rate()` function from the `plotting` module, they'd have to write this: `from gartersnakegrowthanalysistoolkit.plotting import plot_growth_rate` — yikes!
 
 Finally, you should always check [PyPI](https://pypi.org)\index{PyPI} and other popular hosting sites like GitHub, GitLab, BitBucket, etc., to make sure that your chosen package name is not already in use.
 
 ![Keep package names meaningful, memorable, and manageable.](images/04-pkg-naming.png){#fig-04-pkg-naming width="50%" fig-alt="Keep package names meaningful, memorable, and manageable."}
+
+So far we've been treating "package name" as one thing, but there are actually two names in play, and it's worth being precise about the difference:
+
+- The **distribution name**\index{distribution name} — what users type after `pip install` or `uv add` (e.g., `snakegrow`). This name is registered on PyPI and can contain hyphens, underscores, dots, and mixed case.
+- The **import name**\index{import name} — what users type after `import` or `from` (e.g., `snakegrow`, in `from snakegrow.snakegrow import growth_rate`). This name *must* be a valid Python identifier, which means no hyphens or dots, and it's strongly conventional to keep it all-lowercase.
+
+These two names are often identical, as they are for `snakegrow`, but they don't have to be: a distribution named `scikit-learn` is imported as `sklearn`, and one named `beautifulsoup4` is imported as `bs4`. If your distribution name contains a hyphen (e.g., `my-package`), you *must* choose a different (hyphen-free) import name, since `import my-package` isn't valid Python syntax.
+
+This split matters when checking whether a name is available. PyPI doesn't treat `my-package`, `My-Package`, `my_package`, and `my.package` as four different names — it *normalises* distribution names before comparing them, following the algorithm in [PEP 503](https://peps.python.org/pep-0503/): lowercase the name, then collapse any run of consecutive `-`, `_`, or `.` characters into a single `-`. So `My_Package`, `my-package`, and `my..package` are all the *same* name as far as PyPI is concerned, and registering one blocks the others. When choosing names for your own distributions, repositories, and directories, a consistent convention avoids this kind of confusion entirely: use hyphens in the distribution name and on your repository/directory name (`my-package`), and underscores in the import name if the distribution name itself isn't a valid identifier (`my_package`).
+
+One more naming wrinkle worth knowing about, which you'll have noticed if you've been following along with `snakegrow`: our package's distribution name, import name, and the module holding its core functions are all called `snakegrow`, which means code that uses it ends up with a repeated name — `from snakegrow.snakegrow import growth_rate`. This kind of "stutter" is a common, and mostly harmless, consequence of the convention of naming a package's primary module after the package itself. It's avoidable: in **@sec-04-the-init-file**, we'll re-export `snakegrow`'s core functions from its *`__init__.py`* so that users can write the shorter `from snakegrow import growth_rate` instead, without needing to know (or care) which internal module a function actually lives in.
 
 ### Intra-package references
 
@@ -322,29 +412,14 @@ While the choice here mostly comes down to personal preference, [PEP 8](https://
 
 Earlier we discussed how an *`__init__.py`*\index{init.py} file is used to tell Python that the directory containing the *`__init__.py`* file is a package. The *`__init__.py`* file can be, and often is, left empty and only used for the purpose of identifying a directory as a package. However, it can also be used to add objects to the package's namespace\index{namespace}, provide documentation, and/or run other initialization code.
 
-We'll demonstrate this functionality using the `pycounts` packages we developed in **Chapter 3: [The Whole Game: How to Package a Python](#sec-03-how-to-package-a-python)**. Consider the *`__init__.py`* of our package:
+We'll demonstrate this functionality using the `snakegrow` package we developed in **Chapter 3: [The Whole Game: How to Package a Python](#sec-03-how-to-package-a-python)**. If you run `uv init --lib` yourself, you'll find its *`__init__.py`* is pre-populated with a small template function:
 
-\newpage
-
-``` {.md emphasize-lines="13"}
-pycounts
-├── .readthedocs.yml
-├── CHANGELOG.md
-├── CONDUCT.md
-├── CONTRIBUTING.md
-├── docs
-│   └── ...
-├── LICENSE
-├── pyproject.toml
-├── README.md
-├── src
-│   └── pycounts
-│       ├── __init__.py  <--------
-│       ├── plotting.py
-│       └── pycounts.py
-└── tests
-    └── ...
+```python
+def hello() -> str:
+    return "Hello from snakegrow!"
 ```
+
+We haven't touched this file since Chapter 3 — it's time to put it to real use.
 
 When a package is imported, the *`__init__.py`* file is executed, and any objects it defines are bound to the package's namespace. As an example, in Python packaging, it's convention to define a package's version in two places:
 
@@ -352,117 +427,110 @@ When a package is imported, the *`__init__.py`* file is executed, and any object
 2. In the package's *`__init__.py`* file using the `__version__` attribute, so users can quickly check the version of your package they are using, with code like:
 
 ```python
->>> import pycounts
->>> pycounts.__version__
+>>> import snakegrow
+>>> snakegrow.__version__
 ```
 
 ```md
 0.1.0
 ```
 
-Sometimes you'll see the version number hard-coded in the *`__init__.py`* file, like `__version__ = "0.1.0"`\index{init.py!version}. But this means you have to remember to update the version in two places anytime you want to make a new version of your package — *`__init__.py`* and *`pyproject.toml`* (we'll discuss versioning in **Chapter 7: [Releasing and versioning](#sec-07-releasing-and-versioning)**). Instead, it's better to have your package version defined only in *`pyproject.toml`*\index{pyproject.toml}, and then read programmatically in the *`__init__.py`* file using the `importlib.metadata.version()` function, which reads a package's version from its installed metadata (i.e., the *`pyproject.toml`* file).
+Sometimes you'll see the version number hard-coded in the *`__init__.py`* file, like `__version__ = "0.1.0"`\index{init.py!version}. But this means you have to remember to update the version in two places anytime you want to make a new version of your package — *`__init__.py`* and *`pyproject.toml`* (we'll discuss versioning in **Chapter 7: [Releasing and versioning](#sec-07-releasing-and-versioning)**). Instead, it's better to have your package version defined only in *`pyproject.toml`*\index{pyproject.toml}, and then read programmatically in the *`__init__.py`* file using the `importlib.metadata.version()` function, which reads a package's version from its installed metadata.
 
-The `py-pkgs-cookiecutter` we used to create our `pycounts` package (**@sec-03-creating-a-package-structure**) already populated our *`__init__.py`* file with this code for us:
+Let's replace the *`__init__.py`* template's `hello()` function with this. We'll also use the opportunity to address the naming "stutter" we flagged in **@sec-04-package-and-module-names**, by re-exporting `snakegrow`'s core functions so users can access them directly from the package's top level, rather than reaching into the *`snakegrow.snakegrow`* module by name. Replace the contents of *`src/snakegrow/__init__.py`* with the following:
 
-```python
-# read version from installed package
+``` {.python emphasize-lines="4-5"}
 from importlib.metadata import version
-__version__ = version("pycounts")
+
+from snakegrow.plotting import plot_growth_rate
+from snakegrow.snakegrow import add_growth_rate, growth_rate, load_growth_data
+
+__version__ = version("snakegrow")
+
+__all__ = [
+    "add_growth_rate",
+    "growth_rate",
+    "load_growth_data",
+    "plot_growth_rate",
+]
 ```
 
-Because any objects defined in the *`__init__.py`* get bound to the package's namespace upon `import`, the `__version__` variable is accessible from our package's namespace as we saw earlier.
-
-Another common use case of the *`__init__.py`* file is to control the import\index{import} behavior of a package. For example, there are currently only two main functions that users will commonly use from our `pycounts` package: `pycounts.count_words()` and `plotting.plot_words()`. Users have to type the full path to these functions to import them:
-
-```python
-from pycounts.pycounts import count_words
-from pycounts.plotting import plot_words
-```
-
-We could make life easier for our users by importing these core functions in `pycounts`'s *`__init__.py`* file, which would bind them to the package namespace. For example, the code below, added to the *`__init__.py`* file, imports our core functions `pycounts.count_words()` and `plotting.plot_words()`: 
-
-``` {.python emphasize-lines="6-7"}
-# read version from installed package
-from importlib.metadata import version
-__version__ = version(__name__)
-
-# populate package namespace
-from pycounts.pycounts import count_words
-from pycounts.plotting import plot_words
-```
-
-::: {.callout-warning}
-## Attention
-
-If you're following along and developing the `pycounts` package in this book, and tried installing it from TestPyPI or PyPI in **@sec-03-building-and-distributing-your-package**, it will no longer be installed in "editable mode"\index{editable install} and so won't reflect any changes you make to the source code. You'll have to run `poetry install` to see your changes and put your package back in editable mode (which is the mode you want for development).
+::: {.callout-tip}
+The `__all__` list above isn't required, but it's good practice: it tells both readers and tools (like IDEs offering autocomplete, or `from snakegrow import *`) exactly which names make up your package's public API, independent of however many internal modules you split your implementation across.
 :::
 
-The functions are now bound to the `pycounts` namespace, so users can access them like this:
+Because any objects defined in the *`__init__.py`* get bound to the package's namespace upon `import`, all four functions — along with `__version__` — are now accessible directly from the `snakegrow` namespace:
 
 ```python
->>> import pycounts
->>> pycounts.count_words
+>>> import snakegrow
+>>> snakegrow.growth_rate(500, 600, 100)
 ```
 
 ```md
-<function count_words>
+1.0
 ```
 
-Ultimately, the *`__init__.py`* file can be used to customize how your package and its contents are imported. It's an interesting exercise to visit large Python packages, such as [NumPy](https://github.com/numpy/numpy/blob/main/numpy/__init__.py), [pandas](https://github.com/pandas-dev/pandas/blob/master/pandas/__init__.py), or [scikitlearn](https://github.com/scikit-learn/scikit-learn/blob/main/sklearn/__init__.py), to see the kinds of initialization code they run in their *`__init__.py`* files.
+```python
+>>> from snakegrow import load_growth_data, add_growth_rate, plot_growth_rate
+```
+
+Users no longer need to know that `growth_rate()` technically lives in a module confusingly also called `snakegrow` — `from snakegrow import growth_rate` now works just as well as the more verbose `from snakegrow.snakegrow import growth_rate` we've been using since Chapter 3. Both forms will keep working, since we haven't removed anything from *`snakegrow.snakegrow`* — we've simply made the top-level package re-export it for convenience.
+
+::: {.callout-note}
+Don't confuse this re-export with *moving* code. The functions still live in *`src/snakegrow/snakegrow.py`* and *`src/snakegrow/plotting.py`* — the *`__init__.py`* just imports and re-binds them so they're reachable one level higher up. This pattern scales well: as a package grows and its implementation gets split across more internal modules, its *`__init__.py`* is where you curate a small, stable public API on top of an internal structure that's free to change.
+:::
+
+Ultimately, the *`__init__.py`* file can be used to customize how your package and its contents are imported. It's an interesting exercise to visit large Python packages, such as [NumPy](https://github.com/numpy/numpy/blob/main/numpy/__init__.py), [pandas](https://github.com/pandas-dev/pandas/blob/master/pandas/__init__.py), or [scikit-learn](https://github.com/scikit-learn/scikit-learn/blob/main/sklearn/__init__.py), to see the kinds of initialization code they run in their *`__init__.py`* files.
 
 ### Including non-code files in a package {#sec-04-including-non-code-files-in-a-package}
 
-Consider again the full structure of our `pycounts` package:
+Consider again the full structure of our `snakegrow` package:
 
 \newpage
 
 ```md
-pycounts
-├── .readthedocs.yml
+snakegrow
 ├── CHANGELOG.md
 ├── CONDUCT.md
 ├── CONTRIBUTING.md
 ├── docs
-│   ├── changelog.md
-│   ├── conduct.md
-│   ├── conf.py
-│   ├── contributing.md
+│   ├── api.md
 │   ├── example.ipynb
 │   ├── index.md
-│   ├── make.bat
-│   ├── Makefile
-│   └── requirements.txt
+│   └── ...
 ├── LICENSE
 ├── README.md
-├── poetry.lock
 ├── pyproject.toml
 ├── src
-│   └── pycounts
+│   └── snakegrow
 │       ├── __init__.py
-│       └── pycounts.py
-└── tests
-    ├── einstein.text
-    └── test_pycounts.py
+│       ├── plotting.py
+│       └── snakegrow.py
+├── tests
+│   └── test_snakegrow.py
+└── uv.lock
 ```
 
-The installable version of your package that you distribute to others will typically only contain the Python code in the *`src/`* directory. The rest of the content\index{non-code files} exists to support development of the package and is not needed by users to actually use the package. This content is typically shared by the developer by some other means, such as GitHub, so that other developers can access and contribute to it if they wish. 
+The installable version of your package that you distribute to others will typically only contain the Python code in the *`src/`* directory. The rest of the content\index{non-code files} exists to support development of the package and is not needed by users to actually use the package. This content is typically shared by the developer by some other means, such as GitHub, so that other developers can access and contribute to it if they wish.
 
-However, it is possible to include arbitrary additional content in your package that will get installed by users, along with the usual Python code. The method of doing this varies depending on what packaging tool you're using, but with `poetry`\index{poetry}, you can specify the extra content you wish to include in your package using the `include` parameter under the `[tool.poetry]` table in *`pyproject.toml`*\index{pyproject.toml}. For example, if we wanted to include our *`tests/`* directory and *`CHANGELOG.md`* file to our installable package distribution, we would add the following to *`pyproject.toml`*:
+However, it is possible to include arbitrary additional content in your package that will get installed by users, along with the usual Python code. The method of doing this varies depending on what packaging tool you're using. With `uv`'s build backend, `uv_build`\index{uv_build}, you configure this under the `[tool.uv.build-backend]` table in *`pyproject.toml`*\index{pyproject.toml}, using two complementary settings:
 
-``` {.toml emphasize-lines="8"}
-[tool.poetry]
-name = "pycounts"
-version = "0.1.0"
-description = "Calculate word counts in a text file!"
-authors = ["Tomas Beuzen"]
-license = "MIT"
-readme = "README.md"
-include = ["tests/*", "CHANGELOG.md"]
+- `source-include`: extra file patterns to add to the *source distribution* (useful for things like test fixtures or extra documentation that help someone building your package from source, but that end users don't need installed).
+- `wheel-exclude`: file patterns to drop from the *wheel* only, even though they're part of the sdist (useful for files you want archived with your source, like development notes, but never actually installed on an end user's machine).
 
-...rest of file hidden...
+For example, if we wanted to include our *`tests/`* directory in the sdist (so anyone building `snakegrow` from source has the test suite available), but make sure a stray internal notes file never ends up in the installed wheel, we'd add the following to *`pyproject.toml`*:
+
+``` {.toml emphasize-lines="2-3"}
+[tool.uv.build-backend]
+source-include = ["tests/*"]
+wheel-exclude = ["snakegrow/NOTES.internal.md"]
 ```
 
-Most developers won't ship additional content with their package like this, preferring to share it via a service like GitHub, but there are certainly use cases for doing so — for example, if you're sharing a package privately within an organization, you may wish to ship everything with your package (documentation, tests, etc.).
+We verified this works exactly as described: with the configuration above, `uv build` produces an sdist containing *`tests/`*, while any matching file is dropped from the wheel but still present in the sdist. Most developers won't ship additional content with their package like this, preferring to share it via a service like GitHub, but there are certainly use cases for doing so — for example, if you're sharing a package privately within an organization, you may wish to ship everything with your package (documentation, tests, etc.).
+
+::: {.callout-note}
+Unlike some other build backends, `uv_build` has no "wheel-include" setting — there's no way to add a file to the wheel that doesn't already live under your module directory (or under a `data` directory, as we'll see next). This is a deliberate simplicity trade-off: if a file should ship to end users, it should live where your code lives.
+:::
 
 ### Including data in a package {#sec-04-including-data-in-a-package}
 
@@ -478,138 +546,119 @@ Regardless of the use case, there are two typical ways to include data in a Pyth
 1. Include the raw data as part of the installable package, and provide code to help users load it (if required). This option is well-suited to smaller data files, or for data that the package absolutely depends on.
 2. Include scripts as part of the package that download the data from an external source. This option is suited to large data files, or ones that a user may only need optionally.
 
-We'll demonstrate option 1 above with an example. Our `pycounts` package helps users calculate words counts in text files. To demonstrate our package's functionality to new users, it might be helpful to add an example text file to our package for them to practice with. For our package, we'll add a text file of the novel *Flatland*, by Edwin Abbott[@abbott1884] ([available online](https://www.gutenberg.org/ebooks/97)).
+We'll demonstrate option 1 above by bundling our gartersnake growth dataset directly into `snakegrow`, rather than requiring users to separately download the CSV file as we did in **@sec-03-adding-dependencies-to-your-package**. This also gives new users of our package a working example dataset to try `snakegrow`'s functions on immediately after installing, with no extra download step.
 
 To include this data in our package, we need to do two things:
 
-1. Include the raw *.txt* file in our package.
+1. Include the raw *.csv* file in our package.
 2. Include code to help a user access the data.
 
-We'll start by creating a new *`data`* subpackage in our *`src/pycounts/`* directory, where you should download and place the linked *Flatland* novel as *`flatland.txt`*. We'll also create a new module *`datasets.py`* in our package that we'll shortly populate with code to help users load data. Our `pycounts` directory structure now looks like this:
+We'll start by creating a new *`data`* subdirectory in our *`src/snakegrow/`* directory, and copying *`gartersnake_growth.csv`* into it. We'll also create a new module *`datasets.py`* in our package that we'll shortly populate with code to help users load the bundled data. Our `snakegrow` directory structure now looks like this:
 
-``` {.md emphasize-lines="6-9"}
-pycounts
+``` {.md emphasize-lines="5-6"}
+snakegrow
 ├── ...rest of package hidden...
 ├── src
-│   └── pycounts
+│   └── snakegrow
 │       ├── __init__.py
 │       ├── data               <--------
-│       │   ├── __init__.py    <--------
-│       │   └── flatland.txt   <--------
+│       │   └── gartersnake_growth.csv  <--------
 │       ├── datasets.py        <--------
 │       ├── plotting.py
-│       └── pycounts.py
+│       └── snakegrow.py
 └── ...rest of package hidden...
-
 ```
 
-Now we need to add some Python code to *`datasets.py`* to help users load the example data. The recommended way to access data files in a package is using the `importlib.resources` [module](https://docs.python.org/3/library/importlib.html#module-importlib.resources). The main function of our `pycounts` package, `pycounts.count_words()` requires users to pass a file path to the text file they want to count words in. So, we should write a function in our new *`datasets.py`* that returns the path to the example *`flatland.txt`* file to the user. The `importlib.resources.path()` function can help us do that. You can read about this function in the Python [documentation](https://docs.python.org/3/library/importlib.html#importlib.resources.path); it is used in a `with` statement and requires two parameters, the location of the subpackage the data is in (`"pycounts.data"`) and the name of the data file to access within that subpackage (`"flatland.txt"`). The code below, which we'll add to *`datasets.py`*, demonstrates its usage:
+::: {.callout-note}
+Unlike a regular subpackage, *`data/`* here doesn't need its own *`__init__.py`* — we verified that `uv_build` bundles non-Python files anywhere inside *`src/snakegrow/`* into both the wheel and the sdist automatically, with no special configuration required. We only need an *`__init__.py`* when we want a directory to be *importable* as a subpackage; *`data/`* just needs to come along for the ride.
+:::
+
+Now we need to add some Python code to *`datasets.py`* to help users load the example data. The recommended way to access data files in a package is using the `importlib.resources` [module](https://docs.python.org/3/library/importlib.html#module-importlib.resources). The modern, recommended entry point into this module is the `files()` function, which returns a `Traversable` object representing the root of your installed package — from there, the `/` operator lets you navigate down to any bundled file, whether your package is installed normally or in editable mode.
+
+::: {.callout-note}
+Older code (and the first edition of this book) sometimes uses `importlib.resources.path()` instead, which works similarly but is a context manager rather than a direct path. `files()` is the more modern, flexible API and is the one we recommend for new code.
+:::
+
+Add the following code to *`datasets.py`*:
 
 ```python
-from importlib import resources
+from importlib.resources import files
 
-def get_flatland():
-    """Get path to example "Flatland" [1]_ text file.
+import pandas as pd
 
-    Returns
-    -------
-    pathlib.PosixPath
-        Path to file.
 
-    References
-    ----------
-    .. [1] E. A. Abbott, "Flatland", Seeley & Co., 1884.
-    """
-    with resources.path("pycounts.data", "flatland.txt") as f:
-        data_file_path = f
-    return data_file_path
+def load_sample_gartersnake_data() -> pd.DataFrame:
+    """Load the bundled sample gartersnake growth dataset as a DataFrame."""
+    path = files("snakegrow") / "data" / "gartersnake_growth.csv"
+    return pd.read_csv(path)
 ```
 
 Once you've added this code to *`datasets.py`*, you can try it out:
 
 ```python
->>> from pycounts.datasets import get_flatland
->>> get_flatland()
+>>> from snakegrow.datasets import load_sample_gartersnake_data
+>>> load_sample_gartersnake_data().shape
 ```
 
 ```md
-PosixPath('/Users/tomasbeuzen/pycounts/src/pycounts/data/flatland.txt')
+(163, 8)
 ```
 
-::: {.callout-warning}
-## Attention
-
-If you're following along and developing the `pycounts` package in this book, and tried installing it from TestPyPI or PyPI in **@sec-03-building-and-distributing-your-package**, it will no longer be installed in "editable mode" and so won't reflect any changes you make to the source code. You'll have to run `poetry install` to see your changes and put your package back in editable mode (which is the mode you want for development).
-:::
-
-A user can directly use this path in the `pycounts` function `count_words()` as follows:
+A user can now load the bundled dataset and work with it using `snakegrow`'s other functions, without needing to separately download anything:
 
 ```python
->>> from pycounts.pycounts import count_words
->>> from pycounts.datasets import get_flatland
->>> flatland_path = get_flatland()
->>> count_words(flatland_path)
+>>> from snakegrow import add_growth_rate
+>>> from snakegrow.datasets import load_sample_gartersnake_data
+>>> data = add_growth_rate(load_sample_gartersnake_data())
+>>> data["growth_rate_mm_per_day"].describe()
 ```
 
 ```md
-Counter({'the': 2244, 'of': 1597, 'to': 1078, 'and': 1074, 
-'a': 902, 'i': 706, 'in': 698, 'that': 486, ... })
+count    163.000000
+mean       0.182581
+std        0.185021
+min       -0.196237
+25%        0.062741
+50%        0.130031
+75%        0.236144
+max        1.138614
+Name: growth_rate_mm_per_day, dtype: float64
 ```
+
+We also verified that this works just as well against an installed *wheel* of `snakegrow` in a throwaway environment (not just in our development environment's editable install), confirming the bundled CSV really does travel with the installed package, exactly as it did against our development environment above.
 
 This is just one example of how we can include data as part of our package and expose it to a user. The `importlib.resources` module can be used to load any kind of data in different ways (as a path, as a string, as a binary file, etc.). If you're developing a package that includes user-facing data, we recommend taking a look at the `importlib.resources` [documentation](https://docs.python.org/3/library/importlib.html#module-importlib.resources), as well as the "datasets" modules included in larger Python libraries such as [scikit-learn](https://github.com/scikit-learn/scikit-learn/tree/main/sklearn/datasets), [torchvision](https://github.com/pytorch/vision/tree/main/torchvision/datasets), or [statsmodels](https://github.com/statsmodels/statsmodels/tree/main/statsmodels/datasets) to learn more.
 
 ### The source layout {#sec-04-the-source-layout}
 
-When describing and defining package structure throughout this book, we have been nesting our package's Python code inside a *`src/`* directory, as in the example structure below. This layout is called the "src"/"source" layout\index{source layout} for obvious reasons.
+Back in **@sec-03-creating-a-package-structure**, we saw that `uv init --lib` nests our package's code inside a *`src/`* directory by default — the "src" layout\index{src layout} — and noted that this helps prevent Python from accidentally importing our package's source code directly, instead of the installed version. Here, we'll dig into exactly *why* that is, since it's worth understanding the mechanism rather than just trusting the convention.
+
+The alternative to the src layout is what we'll call the "non-src" layout, where the package directory sits at the project root instead of nested under *`src/`*:
 
 ``` {.md emphasize-lines="3"}
-pkg
-├── ...
-├── src
-│   └── pkg
-│       ├── __init__.py
-│       ├── module1.py
-│       └── subpkg
-│           ├── __init__.py
-│           └── module2.py
+pkg                              pkg
+├── ...                          ├── ...
+├── src                          ├── pkg
+│   └── pkg                      │   ├── __init__.py
+│       ├── __init__.py          │   ├── module1.py
+│       ├── module1.py           │   └── subpkg
+│       └── subpkg               │       ├── __init__.py
+│           ├── __init__.py      │       └── module2.py
+│           └── module2.py       └── ...
 └── ...
 ```
 
-However, nesting a package's code in a *`src/`* directory is not required to build a package, and it's also common to see packages without it. We'll call this the "non-src" layout and show an example below.
+The difference that matters is *what ends up on `sys.path`* when you install the package in editable mode. We verified this directly for our own `snakegrow` package, which uses the src layout — after an editable install, `snakegrow.__path__` (which we saw in **@sec-04-packaging-fundamentals**) resolves to:
 
-``` {.md emphasize-lines="3"}
-pkg
-├── ...
-├── pkg
-│   ├── __init__.py
-│   ├── module1.py
-│   └── subpkg
-│       ├── __init__.py
-│       └── module2.py
-└── ...
+```md
+['.../snakegrow/src/snakegrow']
 ```
 
-In general, we recommend using the "src" layout over the "non-src" layout (and so does the [Python Packaging Authority](https://packaging.python.org/tutorials/packaging-projects/)) because it has several advantages when it comes to developing and distributing installable Python packages. We list a few of these below:
+Critically, the editable install adds `.../snakegrow/src` (not `.../snakegrow`) to `sys.path`. With a non-src layout, there would be no intervening *`src/`* directory to add instead — the editable install would add the project root itself, `.../snakegrow`, to `sys.path`.
 
-1. For developers using a testing framework like `pytest`, a "src" layout forces you to install your package before it can be tested. Most developers would agree that you would want to test your package as it will be installed by users, rather than as it currently exists on your own machine. The problem with a "non-src" layout is that Python can `import` your package even if it is not installed. This is because in most cases the first place Python searches when running `import` is the current directory (check this by importing `sys` and running `sys.path[0]`). Without a "src" folder, Python will find your package as it exists in the current directory and import it, rather than using it as it would be installed on a user's machine. There are plenty of horror stories of developers uploading broken distributions to PyPI because they were testing their code as it existed on their machine rather than as it would be installed by users. This issue is described in detail in Ionel Cristian Mărieș' [Packaging a Python Library](https://blog.ionelmc.ro/2014/05/25/python-packaging/) and Hynek Schlawack's [Testing and Packaging](https://hynek.me/articles/testing-packaging/) excellent blog posts for those interested.
-    
-2. A "src" layout leads to cleaner editable installs of your package. Recall from **@sec-03-installing-your-package** that when developing a package, it's common to install it in editable mode (the default when running `poetry install`). This adds the path to your project's Python code to the `sys.path` list so that changes to your source code are immediately available when you `import` it, without needing to reinstall.  With a "src" layout that path looks something like this:
+That one-directory difference has a real consequence: Python's import system always checks the current working directory first. If you're developing in a non-src-layout project and run Python (or `pytest`) from your project root, Python finds your package sitting right there in the current directory and imports *that* copy — bypassing `sys.path`, your editable install, and your installed metadata entirely. With a src layout, there's nothing importable named `snakegrow` sitting in the project root (it's one level down, inside *`src/`*), so Python is forced to fall back to the paths your editable install actually registered — the same code path a real user's installed copy would go through. This is what the Python Packaging Authority means when they describe the src layout as "testing what you ship": it closes off a whole class of bugs where tests pass against your working directory's code but the package you actually publish — built from a clean checkout, with no stray files alongside it — behaves differently. For further reading on this, see Ionel Cristian Mărieș' [Packaging a Python Library](https://blog.ionelmc.ro/2014/05/25/python-packaging/) and Hynek Schlawack's [Testing and Packaging](https://hynek.me/articles/testing-packaging/).
 
-    ```md
-    '/Users/tomasbeuzen/pycounts/src'
-    ```
-    
-    In contrast, a "non-src" layout will add your project's root to `sys.path` (there is no "src" directory to provide a layer of separation):
-    
-    ```md
-    '/Users/tomasbeuzen/pycounts/'
-    ```
-    
-    There's usually a lot more than just Python code at that path. There could be test modules, scratch code, data files, documentation, example scripts, etc., all of which are now potentially importable in your development workflow!
-
-3. Finally, "src" is generally a universally recognized location for source code, making it easier for others to quickly navigate the contents of your package.
-
-Ultimately, while you can certainly use a "non-src layout" to develop a package, using a "src" layout will typically reduce the chance of things breaking during development and distribution.
+The non-src layout isn't *broken* — plenty of packages use it successfully, especially small, single-module ones with no test suite to speak of — but the src layout's extra directory buys you this guarantee essentially for free, which is why we (and the [Python Packaging Authority](https://packaging.python.org/en/latest/discussions/src-layout-vs-flat-layout/)) recommend it as the default choice, and why `uv init --lib` uses it automatically.
 
 ## Package distribution and installation {#sec-04-package-distribution-and-installation}
 
@@ -618,9 +667,9 @@ In this section, we won't be writing any code, but rather we will discuss theory
 As we saw in **Chapter 3: [The Whole Game: How to Package a Python](#sec-03-how-to-package-a-python)**, the typical workflow for developing and distributing a Python packages is as follows:
 
 1. A *developer* creates a Python package on their machine.
-2. The *developer* uses a tool like `poetry` to build a distribution from that package.
+2. The *developer* uses a tool like `uv` to build a distribution from that package.
 3. The *developer* shares the distribution, usually by uploading to a online repository like [PyPI](https://pypi.org).
-4. A *user* uses an installation tool like `pip` to download the distribution and install it on their machine.
+4. A *user* uses an installation tool like `pip` or `uv` to download the distribution and install it on their machine.
 5. (Optional) *Users* provide feedback to the developer about the package (identify bugs, request features, etc.) and the cycle repeats.
 
 This workflow is illustrated in @fig-04-pkg-cycle.
@@ -634,107 +683,115 @@ To build up an intuition of the steps in this process, we'll begin at the user-e
 To be installed, a package needs to generate two directories:
 
 1. *`{package}`*: a directory of the package's source files (i.e., modules and subpackages).
-2. *`{package}-{version}.dist-info`*: a directory of files containing information about the package, such as a  metadata file with information such as the package's author and what versions of Python it supports (METADATA), a license file (LICENSE), a file specifying what tool was used to install the package (INSTALLER), and more. These files are described in detail in [PEP 427](https://www.python.org/dev/peps/pep-0427/#the-dist-info-directory).
+2. *`{package}-{version}.dist-info`*: a directory of files containing information about the package, such as a metadata file with information such as the package's author and what versions of Python it supports (METADATA), a file specifying what tool was used to install the package (INSTALLER), and more. These files are described in the Python Packaging Authority's [binary distribution format specification](https://packaging.python.org/en/latest/specifications/binary-distribution-format/) — the living, current reference for this format, which originated in [PEP 427](https://peps.python.org/pep-0427/).
 
-We'll talk about how these directories are actually built shortly, but for now, we'll talk about installation\index{installable Python package}. When you install a package with an installer like `pip` the above directories are copied into the *`site-packages/`* directory of your Python installation, which is one of the default places Python looks when importing a package. The exact path to the *`site-packages/`* directory varies depending on your operating system, how you installed Python, and whether you're using a virtual environment. You can check the path using the `sys.path` variable. The below paths are for a MacOS, with Python installed via [Miniconda](https://docs.conda.io/en/latest/miniconda.html), and with a virtual environments called `pycounts` activated:
+We'll talk about how these directories are actually built shortly, but for now, we'll talk about installation\index{installable Python package}. When you install a package with an installer like `pip` or `uv` the above directories are copied into the *`site-packages/`* directory of your Python environment, which is one of the default places Python looks when importing a package. The exact path to the *`site-packages/`* directory varies depending on your operating system, how you installed Python, and whether you're using a virtual environment. You can check the path using the `sys.path` variable, as we did in **@sec-04-packaging-fundamentals**.
 
-```python
->>> import sys
->>> sys.path
-```
-
-``` {.md emphasize-lines="5"}
-['',
-'/opt/miniconda/base/envs/pycounts/lib/python312.zip',
-'/opt/miniconda/base/envs/pycounts/lib/python3.12',
-'/opt/miniconda/base/envs/pycounts/lib/python3.12/lib-dynload',
-'/opt/miniconda/base/envs/pycounts/lib/python3.12/site-packages']
-```
-
-If you navigate to the *`site-packages/`* directory you will see examples of the *`{package}`* and *`{package}-{version}.dist-info`* directories for each package you have installed. For example, if we were to `pip install` the `pycounts` package we uploaded to PyPI in **@sec-03-building-and-distributing-your-package**, we would see the following in our *`site-packages`* folder:
+If you navigate to the *`site-packages/`* directory you will see examples of the *`{package}`* and *`{package}-{version}.dist-info`* directories for each package you have installed. For example, inside our `snakegrow` project's own *`.venv`*, we see the following for the `snakegrow` package itself (installed editably, via the single-file *`snakegrow.pth`* that `uv` writes to point at our *`src/`* directory, plus its *`.dist-info`* metadata):
 
 ```md
-'/opt/miniconda/base/lib/python3.12/site-packages/pycounts'
-├── __init__.py
-├── __pycache__
-├── plotting.py
-└── pycounts.py
-```
-
-```md
-/opt/miniconda/base/lib/python3.12/site-packages/pycounts-0.1.0.dist-info
+.venv/lib/python3.12/site-packages/snakegrow-0.1.0.dist-info
 ├── INSTALLER
-├── LICENSE
 ├── METADATA
 ├── RECORD
 ├── REQUESTED
-└── WHEEL
+├── WHEEL
+├── direct_url.json
+├── uv_build.json
+└── uv_cache.json
 ```
 
-\newpage
+```bash
+$ cat .venv/lib/python3.12/site-packages/snakegrow-0.1.0.dist-info/INSTALLER
+```
+
+```md
+uv
+```
+
+::: {.callout-tip}
+**Where's the LICENSE file?** Notice there's no *`LICENSE`* file in that *`.dist-info`* listing — this is the current, real state of our `snakegrow` package, which doesn't yet declare a license in its metadata. [PEP 639](https://peps.python.org/pep-0639/) standardises *license expressions* and *license files* in package metadata, and `uv_build` supports it: adding `license = "MIT"` and `license-files = ["LICENSE"]` to the `[project]` table of *`pyproject.toml`* (alongside an actual *`LICENSE`* file at your project root) is all it takes. We confirmed this ourselves on a test package: once those two lines and a `LICENSE` file are in place, `uv build` copies the license straight into the wheel's *`.dist-info/licenses/`* directory, and the installed metadata gains a `License-Expression: MIT` field. It's a small addition worth making to any package you intend to share.
+:::
 
 So the question is, how do we provide the *`{package}`* and *`{package}-{version}.dist-info`* directories necessary to install our package? There are two options:
 
 1. Create a single archive of all our package source code, metadata, and instructions on how to create the *`{package}`* and *`{package}-{version}.dist-info`* directories, and then share that archive with users. This is called a source distribution or sdist\index{distribution!sdists}. To install your package from an sdist, a user needs to download the archive, unpack it, and use the included build instructions to build it into the *`{package}`* and *`{package}-{version}.dist-info`* directories on their own computer (we'll talk about how these directories are "built" in **@sec-04-building-sdists-and-wheels**). Finally, the package is installed by copying these directories to the *`site-packages/`* directory.
 2. Build the *`{package}`* and *`{package}-{version}.dist-info`* directories on our own machine, compress them into a single file, and share them with users. This single file is called a wheel\index{distribution!wheel}. A user just needs to download the wheel and extract the contents to the *`site-packages/`* folder; no build step is necessary.
 
-`pip install`\index{pip} can handle installation from an sdist or a wheel, but distributing your package to users as a wheel (option 2) certainly seems preferable; everything has already been done on the developer's side and installation just involves downloading the distribution and copying it to the appropriate location on a user's computer. This is why wheels are the preferred distribution format for Python packages. In fact, when you run `pip install <some-package>`, it will always prioritize installing the specified package from a wheel (if it exists).
+`pip install`\index{pip} (and `uv add`/`uv pip install`) can handle installation from an sdist or a wheel, but distributing your package to users as a wheel (option 2) certainly seems preferable; everything has already been done on the developer's side and installation just involves downloading the distribution and copying it to the appropriate location on a user's computer. This is why wheels are the preferred distribution format for Python packages. In fact, when you run `pip install <some-package>`, it will always prioritize installing the specified package from a wheel (if it exists).
 
 At this point you might be wondering why we bother with sdists at all. The reason is that wheels aren't always available to users. Some Python packages contain "extensions" written in other languages, such as C/C++, because they offer functionality and performance enhancements. While Python is typically referred to as an interpreted language (i.e., your Python code is translated to machine code as it is executed), languages such as C/C++ require compilation by a compiler program before they can be used (i.e., your code must be translated into "machine code" *before* it can be executed). Compilation is platform-specific. Thus, if a developer wanted to provide wheels of a package that included extensions in another language, they would have to generate one wheel for each platform they wanted to support (e.g., MacOS-arm64, MacOS-x86, Win-32, Win-amd64, etc.). For this reason, sdists are usually provided with wheels; if a wheel isn't available for a user's particular platform, they will still be able to build the package from the sdist (which would require that they have the appropriate compiling program(s)).
 
-As an example, the popular `numpy` package contains extensions written in C, so its wheels are platform-specific. Wheels have a specific naming convention (described in [PEP 427](https://www.python.org/dev/peps/pep-0427/)), which includes the name of the platform they support; if you look at `numpy`'s [distributions on PyPi](https://pypi.org/project/numpy/#files), you'll see wheels for common platforms, as well as an sdist at the bottom of the list.
-
-Wheels specific to a platform are known as "platform wheels". However, the vast majority of Python packages use pure Python code (i.e., they don't include extensions written in other languages), and so don't need to worry about generating platform wheels. Most developers and readers of this book will only ever generate one wheel for their package: a "universal wheel" (compatible with Python 2 and 3) or a "pure Python wheel" (compatible with either Python 2 or 3). The build tool you use to make your distributions will handle wheel creation for you (as we'll talk about in the next section), so it's not something you need to worry about, but it's interesting to know these things!
+As an example, the popular `numpy` package contains extensions written in C, so its wheels are platform-specific. Wheels have a specific naming convention (described in the [binary distribution format specification](https://packaging.python.org/en/latest/specifications/binary-distribution-format/) referenced above), which includes the name of the platform they support; if you look at `numpy`'s [distributions on PyPi](https://pypi.org/project/numpy/#files), you'll see wheels for common platforms, as well as an sdist at the bottom of the list. The vast majority of Python packages — including `snakegrow` — are pure Python with no compiled extensions, and so only ever need a single, platform-independent "pure Python wheel" (you'll recognize these by their `py3-none-any` tag, as in our own *`snakegrow-0.1.0-py3-none-any.whl`* from Chapter 3). The build tool you use handles this distinction automatically, so it's not something you typically need to worry about — but it's useful to know it's there.
 
 ### Building sdists and wheels {#sec-04-building-sdists-and-wheels}
 
 In the previous section we talked about how packages need to generate *`{package}`* and *`{package}-{version}.dist-info`* folders to be installed, and how a wheel is a single archive containing these files. So how exactly do we build a wheel?
 
-In a nutshell the build process involves:
-1. Developer builds the package source into an sdist{distribution!sdists};
-2. Developer or user builds a wheel from the sdist;
-3. Users installs the wheel{distribution!wheel}.
+In a nutshell, the build process involves:
 
-The build steps here are where packaging tools like `poetry`\index{poetry}, `flit`\index{flit}, or `setuptools`\index{setuptools} come in. These tools provide the code required to build sdists and wheels. Recall the *`pyproject.toml`* file `poetry` uses to manage package development. One table in that file we did not talk about when we introduced the file in **@sec-03-installing-your-package** is `[build-system]`:
+1. The developer (or a build tool acting on their behalf) builds the package source into an sdist\index{distribution!sdists};
+2. The developer, or a user's installer, builds a wheel from the sdist;
+3. The user installs the wheel\index{distribution!wheel}.
+
+The build steps here are where a **build backend** comes in — a library responsible for turning your source code into an sdist and a wheel, following a standard interface defined by [PEP 517](https://peps.python.org/pep-0517/). You tell your build *frontend* (the tool you run day-to-day, like `uv`) which backend to use via the `[build-system]` table of *`pyproject.toml`*\index{pyproject.toml} — a mechanism introduced by [PEP 518](https://peps.python.org/pep-0518/). Recall the `[build-system]` table that `uv init --lib` wrote for our `snakegrow` package back in **@sec-03-installing-your-package**:
 
 ```toml
-...other file content hidden...
-
 [build-system]
-requires = ["poetry-core>=1.0.0"]
-build-backend = "poetry.core.masonry.api"
+requires = ["uv_build>=0.11.32,<0.12.0"]
+build-backend = "uv_build"
 ```
 
-This table specifies the tools required to build the sdist and wheel for a package (`requires`) and where the functions that actually do the build are located in a build-tool's library (`build-backend`). For example, the table above shows that the `poetry-core` library is required to build our package, and that the building functions are located in `poetry.core.masonry.api`. If you take a look at the source code of `poetry-core`'s `poetry.core.masonry.api` [module](https://github.com/python-poetry/poetry-core/blob/master/src/poetry/core/masonry/api.py), you'll see functions like `build_wheel()` and `build_sdist()`. The exact building mechanics are beyond the scope of this book, so we won't go into detail about how they work. However, as a packaging book, it would be remiss not to mention that the ability to specify the build tools required to make sdists and wheels of a package is a relatively new development in the packaging ecosystem. This functionality was introduced in [PEP 517](https://www.python.org/dev/peps/pep-0517/) and [PEP 518](https://www.python.org/dev/peps/pep-0518/), to remove the dependency of the packaging system on legacy tools. These PEPs are an interesting read for those keen on digging into more of the low-level details of building and installing package distributions.
+This table specifies the library required to build our package (`requires`) and which build backend's functions actually perform the build (`build-backend`) — here, `uv`'s own backend, `uv_build`\index{uv_build}. This decoupling of *frontend* (the tool you interact with) from *backend* (the library that actually builds sdists\index{distribution!sdists} and wheels\index{distribution!wheel}) is deliberate: it means the ecosystem isn't locked to any single workflow, and `uv` can (and does) build packages that declare a *different* backend, such as `hatchling` or `setuptools`, just as readily as it builds `snakegrow` with its own `uv_build`. We'll see this distinction between frontends and backends in more detail in **@sec-04-packaging-tools**. For now, as a packaging book, it would be remiss not to mention that the ability to specify the build tools required to make sdists and wheels of a package in a standard, tool-independent way is a relatively recent development in the packaging ecosystem — PEP 517 and PEP 518 are an interesting read for those keen on digging into more of the low-level details of building and installing package distributions.
 
 ### Packaging tools {#sec-04-packaging-tools}
 
-The focus of this book is on workflows and tools that make packaging accessible and efficient. `poetry`\index{poetry} is one of those tools; it abstracts the lower-level details of package development away from the developer so they can focus on writing code. `poetry` is completely configured by a single *`pyproject.toml`*\index{pyproject.toml} file and has intuitive commands to install a package (`poetry install`), manage dependencies (`poetry add`), build distributions (`poetry build`), and publish those distributions to a repository like PyPI (`poetry publish`).
+With the frontend/backend split from the previous section in mind, we can now compare Python's packaging tools more precisely than we could in Chapter 3. It's worth separating two different kinds of tool:
 
-An alternative modern packaging tool is `flit`\index{flit}. `flit` is essentially a stripped-down version of `poetry`. It is also managed by a *`pyproject.toml`* file and provides commands similar to `poetry` to help install a package (`flit install`), build distributions (`flit build`), and publish those distributions to a repository like PyPI (`flit publish`). The main difference between `flit` and `poetry` is that `flit` doesn't automatically manage the dependencies of your project like `poetry` does; you have to manually add dependencies and their version specifications to *`pyproject.toml`*. As a result, we prefer `poetry` because it means there's one less thing to worry about!
+- A **build frontend** is what you run day-to-day: `uv` (which we use throughout this book), but also `pip`, or the standalone [`build`](https://build.pypa.io/) package. A frontend's job is to read your *`pyproject.toml`*, figure out which backend you've declared, install that backend if needed, and call its standard `build_wheel()`/`build_sdist()` functions.
+- A **build backend** is the library that actually does the building: `uv_build` (which we've used throughout this book, since it's `uv init --lib`'s default), `hatchling`, `setuptools`, `flit-core`, and `poetry-core` are all common choices, and all implement the same PEP 517 interface.
 
-The downside of `poetry` and `flit` is that, at the time of writing, they only support pure Python packages and not packages that contain extensions written in other languages, which we discussed in **@sec-04-package-installation**. This is completely fine for the vast majority of developers. However, for those looking to build more advanced packages that include non-Python code, `setuptools`\index{setuptools} is the preferred option. For a long time, `setuptools` was the default build tool for Python packages so it is still used by many projects that have been around for a while. `setuptools` require a little more expertise to configure than `poetry` or `flit`, as you can read more about in the [documentation](https://setuptools.readthedocs.io/en/latest/userguide/index.html), so we prefer `poetry` or `flit` for packaging projects where possible.
+Because these two roles are decoupled, you can mix and match: you could keep using `uv` as your day-to-day frontend (for `uv add`, `uv run`, `uv sync`, etc.) while declaring `hatchling` as your `[build-system]` backend instead of `uv_build`, and nothing about your development workflow would change — only the library that actually assembles your sdist and wheel.
+
+So how do the backends themselves differ? `uv_build` and `flit-core` are both intentionally minimal — they assume a conventional src-layout, pure-Python project and offer few configuration knobs, which keeps your *`pyproject.toml`* short (as we've seen throughout this chapter). `poetry-core` is similarly scoped, but is tied to the broader Poetry tool's dependency-management conventions. `hatchling` sits a step up in flexibility: it's plugin-extensible, and well-suited to projects with unusual build steps (for example, generating a file at build time). `setuptools` is the oldest and most feature-complete of the group — it's the only one in this list with built-in support for compiling non-Python extensions (C, C++, Cython) — which makes it a reasonable choice for packages with compiled components, but also means its configuration surface is larger and more intricate than the others'. For the vast majority of pure-Python packages, including the kind this book focuses on, the choice between `uv_build`, `hatchling`, `flit-core`, and `poetry-core` makes little practical difference; `uv_build` is simply the path of least resistance when you're already using `uv` as your frontend.
+
+::: {.callout-note}
+**A note on project templates**
+
+Separately from build backends, you may also come across tools for *scaffolding* a new project's starting files. `uv init --lib`, which we've used throughout this book, is one such tool — a thin, built-in template generator. [Cookiecutter](https://cookiecutter.readthedocs.io/) and its more actively-developed successor, [Copier](https://copier.readthedocs.io/), are more powerful, general-purpose templating tools: they support prompting for variables, conditional files, and — in Copier's case — re-applying template updates to a project after it's been created. If `uv init --lib`'s fixed template doesn't cover your needs (for example, you maintain many similar internal packages at your organization and want a shared, customizable starting point), Copier is worth a look.
+:::
 
 ### Package repositories {#sec-04-package-repositories}
 
-In **Chapter 3: [The Whole Game: How to Package a Python](#sec-03-how-to-package-a-python)**, we released our `pycounts` package to the Python Package Index ([PyPI](https://pypi.org/)) and discussed how PyPI is the main repository for Python packages. Even if you've never heard of PyPI\index{PyPI}, if you've ever run `pip install <some-package>`\index{pip} you've installed packages from there. If you're interested in sharing your work publicly, PyPI is probably where you'll release your package, however, it is not the only option.
+In **Chapter 3: [The Whole Game: How to Package a Python](#sec-03-how-to-package-a-python)**, we released our `snakegrow` package to the Python Package Index ([PyPI](https://pypi.org/)) and discussed how PyPI is the main repository for Python packages. Even if you've never heard of PyPI\index{PyPI}, if you've ever run `pip install <some-package>`\index{pip} you've installed packages from there. If you're interested in sharing your work publicly, PyPI is probably where you'll release your package, however, it is not the only option.
 
-The [Anaconda](https://anaconda.org/anaconda/repo)\index{Anaconda} and [conda-forge](https://conda-forge.org)\index{conda-forge} repositories are the next most popular software repositories for Python packages. Packages on these repositories can be installed from the command line using `conda install`\index{conda} (we installed the `conda` tool in **@sec-02-installing-python**). The main differences between PyPI and these repositories is that they can host non-Python software (as opposed to PyPI which only hosts Python software), and `conda` packages are binaries (there is never a need to have to build a package or its dependencies from an sdist). As a result, packages that depend on non-Python code are usually released to Anaconda or conda-forge. Even for packages that are pure Python, developers sometimes still also create a `conda` package and upload to Anaconda or conda-forge to cater to users who are using `conda` as a package manager rather than `pip`. For those interested, Anaconda provides a helpful [tutorial](https://docs.conda.io/projects/conda-build/en/latest/user-guide/tutorials/build-pkgs-skeleton.html) to help convert packages on PyPI to `conda` packages, but for most readers of this book, building sdist and wheel distributions and sharing them on PyPI will be enough.
+The [Anaconda](https://anaconda.org/anaconda/repo)\index{Anaconda} and [conda-forge](https://conda-forge.org)\index{conda-forge} repositories are the next most popular software repositories for Python packages. Packages on these repositories can be installed from the command line using `conda install`\index{conda}. The main differences between PyPI and these repositories is that they can host non-Python software (as opposed to PyPI which only hosts Python software), and `conda` packages are binaries (there is never a need to have to build a package or its dependencies from an sdist). As a result, packages that depend on non-Python code are usually released to Anaconda or conda-forge. Even for packages that are pure Python, developers sometimes still also create a `conda` package and upload to Anaconda or conda-forge to cater to users who are using `conda` as a package manager rather than `pip` or `uv`. We cover releasing a package to conda-forge in detail in **Chapter 7: [Releasing and versioning](#sec-07-releasing-and-versioning)**; for most readers of this book, building sdist and wheel distributions and sharing them on PyPI will be enough.
 
-In some cases, you may want to release your package to a private repository (for example, for internal use by your company only). There are many private repository options for Python packages. Companies like [Anaconda](https://docs.anaconda.com/), [PyDist](https://pydist.com/), and [GemFury](https://gemfury.com/) are all examples that offer (typically paid) private Python package repository hosting. You can also set up your own server on a dedicated machine or cloud service — as discussed in this [article](https://medium.com/swlh/how-to-install-a-private-pypi-server-on-aws-76993e45c610). You can also choose to host your package on GitHub (or equivalent), and forego releasing to a dedicated software repository. `pip install` supports installing a package directly from a GitHub repository you have access to, as discussed in the [documentation](https://pip.pypa.io/en/stable/topics/vcs-support/). You can `pip install` from a repository branch, a specific commit, or a tag. For example, we tagged a release of v0.1.0 of our `pycounts` package on GitHub in **@sec-03-tagging-a-package-release-with-version-control**. Others could now install our package directly from GitHub\index{GitHub} using the following command:
+In some cases, you may want to release your package to a private repository (for example, for internal use by your company only). A straightforward option is to set up a private index on infrastructure you or your organization already use — most major cloud providers offer a managed Python package repository (for example, Google's Artifact Registry or AWS CodeArtifact), and dedicated vendors like Cloudsmith offer similar hosting. These all speak the same [simple repository API](https://peps.python.org/pep-0503/) that PyPI does, so pointing `uv` or `pip` at one is just a matter of configuration — we saw exactly this kind of configuration in **@sec-03-publishing-to-testpypi**, when we added TestPyPI as an extra index.
+
+You can also choose to host your package on GitHub (or equivalent), and forego releasing to a dedicated software repository. Both `pip` and `uv` support installing a package directly from a Git repository you have access to. You can install from a repository branch, a specific commit, or a tag. For example, we tagged a release of v0.1.0 of our `snakegrow` package on GitHub in **@sec-03-tagging-a-package-release-with-version-control**. Others could now install our package directly from GitHub\index{GitHub} using either of the following:
 
 ```bash
-$ pip install git+https://github.com/TomasBeuzen/pycounts.git@v0.1.0
+$ uv add "git+https://github.com/TomasBeuzen/snakegrow.git@v0.1.0"
 ```
+
+```bash
+$ uv run --with "git+https://github.com/TomasBeuzen/snakegrow.git@v0.1.0" python
+```
+
+The first adds it as a regular dependency of a `uv`-managed project; the second, which should look familiar from **@sec-03-building-your-package**, installs it straight into a throwaway environment to try out.
 
 Installing from GitHub can be useful for users wanting a version of your package not yet available on PyPI (for example, a development version), or if you want to host your package in a private repository and only share it with a select few collaborators. In general though, we don't recommend GitHub for sharing Python packages to a wide audience as the vast majority of Python users do not install packages from GitHub, and dedicated software repositories like PyPI provide better discoverability, ease of installation, and a stamp of authenticity.
 
 ## Version control {#sec-04-version-control}
 
-In **@sec-04-including-data-in-a-package** we made an important change to our `pycounts` package by adding a new `datasets` module and some example data. We will make a new release of our package in **Chapter 7: [Releasing and versioning](#sec-07-releasing-and-versioning)** that incorporates this change. So, if you're following along building the `pycounts` package yourself and using version control, commit these changes to your local and remote repositories using the commands below. If you're not building the `pycounts` package or not using version control\index{version control}, you can skip to the next chapter.
+In **@sec-04-including-data-in-a-package** we made an important change to our `snakegrow` package by adding a new `datasets` module and some example data, and in **@sec-04-the-init-file** we rewrote its *`__init__.py`*. We will make a new release of our package in **Chapter 7: [Releasing and versioning](#sec-07-releasing-and-versioning)** that incorporates these changes. So, if you're following along building the `snakegrow` package yourself and using version control, commit these changes to your local and remote repositories using the commands below. If you're not building the `snakegrow` package or not using version control\index{version control}, you can skip to the next chapter.
 
 ```bash
-$ git add src/pycounts/datasets.py src/pycounts/data
+$ git add src/snakegrow/__init__.py
+$ git commit -m "feat: populate __init__.py with version and public API re-exports"
+$ git add src/snakegrow/datasets.py src/snakegrow/data
 $ git commit -m "feat: add example data and datasets module"
-$ git push
+$ git tag ch04
+$ git push --tags
 ```
