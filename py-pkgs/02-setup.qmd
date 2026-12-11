@@ -4,7 +4,9 @@ If you intend to follow along with the code presented in this book, we recommend
 
 ## The command-line interface
 
-A command-line interface\index{command-line interface} (CLI) is a text-based interface used to interact with your computer. We'll be using a CLI for various tasks throughout this book. We'll assume Mac and Linux users are using the "Terminal"\index{Terminal} and Windows users are using the "Powershell"\index{Powershell} as a CLI.
+A command-line interface\index{command-line interface} (CLI) is a text-based interface used to interact with your computer. We'll be using a CLI for various tasks throughout this book. Mac and Linux users can use the built-in "Terminal"\index{Terminal} application.
+
+The commands in this book use the syntax of Unix-style shells, like the ones Mac and Linux terminals run. Some of them, such as `touch`, don't exist in Windows' default shell, Powershell\index{Powershell}. Windows users should therefore use Git Bash\index{Git Bash}, which is installed alongside Git when you follow the Windows instructions in **@sec-02-set-up-git-and-github**. Alternatively, you can use the [Windows Subsystem for Linux](https://learn.microsoft.com/en-us/windows/wsl/install) (WSL), which runs a full Linux environment on Windows.
 
 ## Installing software
 
@@ -12,7 +14,23 @@ A command-line interface\index{command-line interface} (CLI) is a text-based int
 
 ### Install packaging software {#sec-02-install-packaging-software}
 
-We will be using the `uv` Python package manager in this book which you can install following the official [documentation](https://docs.astral.sh/uv/getting-started/installation/). 
+We will be using the `uv` Python package manager in this book. On Mac and Linux, you can install it by running the following command in a terminal:
+
+```bash
+$ curl -LsSf https://astral.sh/uv/install.sh | sh
+```
+
+On Windows, run the following command in Powershell (this is the one command in the book that you should run in Powershell rather than Git Bash):
+
+```bash
+$ powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
+```
+
+Other installation methods, such as Homebrew on Mac (`brew install uv`), are described in the official `uv` [documentation](https://docs.astral.sh/uv/getting-started/installation/). Once installed, open a new terminal and check that `uv` is available:
+
+```bash
+$ uv --version
+```
 
 `uv` is a software that combines package installation, dependency resolution, and environment management into a single tool - all things that we will explore in this book. It helps you create virtual environments, which are isolated spaces on your machine where packages and their dependencies can be installed and built for distribution, without affecting other projects.
 
@@ -26,7 +44,7 @@ While several package and environment managers exist in the Python ecosystem, we
 
 ### Installing Python {#sec-02-installing-python}
 
-`uv` can install and manage Python versions on your machine. It will automatically detect if Python is already present on your machine, and will install Python versions on your machine as needed and as specified by the configuration of your `uv` virtual environment - we'll see this in **Chapter 3: [The Whole Game: How to Package a Python](#sec-03-how-to-package-a-python)** when we start to develop our first package with `uv`. 
+`uv` can install and manage Python versions on your machine. It will automatically detect if Python is already present on your machine, and will install Python versions on your machine as needed and as specified by your project's configuration - we'll see this in **Chapter 3: [The Whole Game: How to Package a Python](#sec-03-how-to-package-a-python)** when we start to develop our first package with `uv`. 
 
 To see what Python versions, if any, are currently installed on your machine you can run the following command (assuming you installed `uv` in **@sec-02-install-packaging-software**):
 
@@ -34,7 +52,7 @@ To see what Python versions, if any, are currently installed on your machine you
 $ uv python list --only-installed
 ```
 
-In this book, we'll be using Python 3.12. If that's not in your list of installed Python versions, you can install it:
+In this book, we'll be using Python 3.12. If that's not in your list of installed Python versions, you can install it (`uv` will also download it automatically the first time you need it, but installing it now means you won't have to wait later):
 
 ```bash
 $ uv python install 3.12
@@ -47,14 +65,14 @@ $ uv run python3.12
 ```
 
 ::: {.callout-note}
-When using `uv`-managed Python installations and development environments, we prepend our commands with `uv run` to isolate those process from our general software system.
+`uv` recognises `python3.12` as a request for that specific version of Python, and uses (or downloads) a matching installation. `uv run` does a lot more when it's used inside a Python package, as we'll see in **Chapter 3: [The Whole Game: How to Package a Python](#sec-03-how-to-package-a-python)**. To exit the interactive Python session, type `exit()`.
 :::
 
 ## Register for a PyPI account and get an authentication token {#sec-02-register-for-a-pypi-account}
 
 The Python Package Index (PyPI)\index{PyPI} is the official online software repository for Python. A software repository\index{software repository} is a storage location for downloadable software, like Python packages. In this book we'll be publishing a package to PyPI. Before publishing packages to PyPI, it is typical to "test drive" their publication on TestPyPI\index{TestPyPI}, which is a test version of PyPI. To follow along with this book, you should register for a TestPyPI account on the [TestPyPI website](https://test.pypi.org/account/register/) and a PyPI account on the [PyPI website](https://pypi.org/account/register/).
 
-Both TestPyPI and PyPI will require an authentication token for publishing your Python packages using `uv`. You should obtain one from each of these repositories and store them in a safe place, such as some password management software (e.g., [LastPass](https://www.lastpass.com/) or [1Password](https://1password.com/)). You can find the location of where to generate an authentication token by logging into the repository, and choosing "Account Settings" from the drop down menu under your username. Then scroll down to "API tokens" and click "Add API token". You will then be prompted to give the token a name and to set its scope. For scope choose "Entire account (all projects)".
+Both TestPyPI and PyPI require you to set up two-factor authentication (2FA) on your account before you can generate an authentication token or upload a package; you'll be prompted to do this after registering. You'll then need an authentication token from each of these repositories for publishing your Python packages using `uv`. Store them in a safe place, such as a password manager. You can find the location of where to generate an authentication token by logging into the repository, and choosing "Account settings" from the drop down menu under your username. Then scroll down to "API tokens" and click "Add API token". You will then be prompted to give the token a name and to set its scope. For scope choose "Entire account (all projects)", since the package you'll publish doesn't exist on these repositories yet. Once it does, it's good practice to replace this token with one scoped to just that project.
 
 ## Set up Git and GitHub {#sec-02-set-up-git-and-github}
 
@@ -62,11 +80,11 @@ If you're not using a version control\index{version control} system, we highly r
 
 There are many version control systems available, but the most common is Git\index{Git} and we'll be using it throughout this book. You can download Git by following the instructions in the [Git documentation](https://git-scm.com/book/en/v2/Getting-Started-Installing-Git). Git helps track changes to a project on a local computer, but what if we want to collaborate with others? Or, what happens if your computer crashes and you lose all your work? That's where GitHub\index{GitHub} comes in. GitHub is one of many online services for hosting Git-managed projects. GitHub helps you create an online copy of your local Git repository, which acts as a backup of your local work and allows others to easily and transparently collaborate on your project. You can sign up for a free GitHub account on the [GitHub website](https://www.github.com). Once signed up, you should also set up SSH authentication to help push and pull files from GitHub by following the steps in the official GitHub [documentation](https://docs.github.com/en/authentication/connecting-to-github-with-ssh).
 
-We assume that those who choose to follow the optional version control sections of this book have basic familiarity with Git and GitHub (or equivalent). Two excellent learning resources are [*Happy Git and GitHub for the useR*](https://happygitwithr.com)[@bryan2021] and [*Research Software Engineering with Python*](https://merely-useful.tech/py-rse/git-cmdline.html)[@rsep2021].
+We assume that those who choose to follow the optional version control sections of this book have basic familiarity with Git and GitHub (or equivalent). Two excellent learning resources are [*Happy Git and GitHub for the useR*](https://happygitwithr.com)[@bryan2021] and [*Research Software Engineering with Python*](https://third-bit.com/py-rse/)[@rsep2021].
 
 ## Python integrated development environments
 
-A Python integrated development environment\index{integrated development environment} (IDE) will make the process of creating Python packages significantly easier. An IDE is a piece of software that provides advanced functionality for code development, such as directory and file creation and navigation, autocomplete, debugging, and syntax highlighting, to name a few. An IDE will save you time and help you write better code. Commonly used free Python IDEs include [Visual Studio Code\index{Visual Studio Code}](https://code.visualstudio.com/), [Sublime Text](https://www.sublimetext.com/), [Spyder](https://www.spyder-ide.org/), and [PyCharm Community Edition](https://www.jetbrains.com/pycharm/). For those more familiar with the Jupyter\index{Jupyter} ecosystem, [JupyterLab](https://jupyter.org/) is a suitable browser-based IDE.
+A Python integrated development environment\index{integrated development environment} (IDE) will make the process of creating Python packages significantly easier. An IDE is a piece of software that provides advanced functionality for code development, such as directory and file creation and navigation, autocomplete, debugging, and syntax highlighting, to name a few. An IDE will save you time and help you write better code. Commonly used free Python IDEs include [Visual Studio Code\index{Visual Studio Code}](https://code.visualstudio.com/), [Positron](https://positron.posit.co/) (a data science IDE from Posit, the makers of RStudio, which will feel familiar to R users), [Spyder](https://www.spyder-ide.org/), and [PyCharm](https://www.jetbrains.com/pycharm/) (whose core features are free). For those more familiar with the Jupyter\index{Jupyter} ecosystem, [JupyterLab](https://jupyter.org/) is a suitable browser-based IDE.
 
 You'll be able to follow along with the examples presented in this book regardless of what IDE you choose to develop your Python code in. If you don't know which IDE to use, we recommend starting with Visual Studio Code. Below we briefly describe how to set up Visual Studio Code and JupyterLab as Python IDEs. If you'd like to use Docker to help develop Python packages and follow along with this book, we'll describe how to do so with Visual Studio Code or JupyterLab in **@sec-02-developing-with-docker**.
 
@@ -87,17 +105,26 @@ Once this is done, you have everything you need to start creating packages! For 
 We recommend you take a look at the VS Code [Getting Started Guide](https://code.visualstudio.com/docs) to learn more about using VS Code. While you don't need to install any additional extensions to start creating packages in VS Code, there are many extensions available that can support and streamline your programming workflows in VS Code. Below are a few we recommend installing to support the workflows we use in this book (you can search for and install these from the "Marketplace" as we did earlier):
 
 - [Python Docstring Generator](https://marketplace.visualstudio.com/items?itemName=njpwerner.autodocstring): an extension to quickly generate documentation strings (docstrings\index{docstring}) for Python functions.
+- [Ruff](https://marketplace.visualstudio.com/items?itemName=charliermarsh.ruff): an extension that highlights linting issues and formats your code as you write, using the `ruff` tool we introduce in **Chapter 3: [The Whole Game: How to Package a Python](#sec-03-how-to-package-a-python)**.
 - [Markdown All in One](https://marketplace.visualstudio.com/items?itemName=yzhang.markdown-all-in-one): an extension that provides keyboard shortcuts, automatic table of contents, and preview functionality for Markdown\index{Markdown} files. [Markdown](https://www.markdownguide.org) is a plain-text markup language that we'll use and learn about in this book.
 
 ### JupyterLab
 
-For those comfortable in the Jupyter\index{Jupyter} ecosystem feel free to stay there to create your Python packages! JupyterLab is a browser-based IDE that supports all of the core functionality we need to create packages. Install it following the official [installation instructions](https://jupyterlab.readthedocs.io/en/stable/getting_started/installation.html). 
+For those comfortable in the Jupyter\index{Jupyter} ecosystem feel free to stay there to create your Python packages! JupyterLab is a browser-based IDE that supports all of the core functionality we need to create packages. You can install it as a standalone tool with `uv`:
+
+```bash
+$ uv tool install jupyterlab
+```
 
 Once installed, you can launch JupyterLab from your current directory by typing the following command in your terminal:
 
 ```bash
-$ jupyter lab
+$ jupyter-lab
 ```
+
+::: {.callout-tip}
+JupyterLab installed this way runs in its own environment, so it won't see packages installed in a project's environment. When you're working on a package, you can instead launch JupyterLab with your project's environment by running `uv run --with jupyterlab jupyter lab` from your project's root directory. That way, your package and its dependencies are available in your notebooks.
+:::
 
 In JupyterLab, you can create files and directories from the *File Browser* and can open up an integrated terminal from the *File* menu. @fig-02-jupyterlab shows an example of executing a Python *.py* file from the command line in JupyterLab.
 

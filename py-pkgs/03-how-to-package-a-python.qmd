@@ -1412,7 +1412,7 @@ $ uv add --dev mkdocs-jupyter notebook
 
 Now in *`mkdocs.yml`* we'll add a new section to `nav` for our "usage example" document and add the `mkdocs-jupyter` extension to the plugins list:
 
-``` {.yaml emphasize-lines="6, 17-19"}
+``` {.yaml emphasize-lines="6, 17-21"}
 site_name: snakegrow documentation
 theme:
   name: material
@@ -1432,10 +1432,12 @@ plugins:
   - mkdocs-jupyter:
       execute: true
       cache: false
+watch:
+  - src
 ```
 
 ::: {.callout-note}
-The `execute: true` option means our Jupyter notebook will be executed each time the documentation is built, so that the examples always use the current version of your package. By default, `mkdocs-jupyter` also caches executed notebooks (in a *`.cache/`* directory) and only re-executes a notebook when the notebook file itself changes, not when your package's code changes. Setting `cache: false` turns this off, so changes to your package always show up in your examples.
+The `execute: true` option means our Jupyter notebook will be executed each time the documentation is built, so that the examples always use the current version of your package. By default, `mkdocs-jupyter` also caches executed notebooks (in a *`.cache/`* directory) and only re-executes a notebook when the notebook file itself changes, not when your package's code changes. Setting `cache: false` turns this off, so changes to your package always show up in your examples. Finally, `watch` tells `mkdocs serve` to also rebuild your documentation (and re-run the notebook) whenever the code in *`src/`* changes, not just when your documentation files change.
 :::
 
 As explained in the Jupyter Notebook [documentation](https://jupyter-notebook.readthedocs.io/en/stable/), notebooks are comprised of "cells", which can contain Python code or Markdown text. This means you can use both text (Markdown) and Python code to illustrate how to use your package. Let's now create a Jupyter Notebook example document at *`docs/example.ipynb`*. First, open the Jupyter Notebook application using the following command from the root package directory:
@@ -1456,11 +1458,11 @@ from snakegrow.snakegrow import load_growth_data, add_growth_rate
 from snakegrow.plotting import plot_growth_rate
 
 data = add_growth_rate(load_growth_data("../gartersnake_growth.csv"))
-plot_growth_rate(data)
+fig = plot_growth_rate(data)
 plt.show()
 ```
 
-There are two things worth noting in this code. First, the `../` in the file path: our notebook lives in *`docs/`*, and both Jupyter and `mkdocs-jupyter` run it from that directory, so we point one level up to the project root, where we saved the CSV in **@sec-03-adding-dependencies-to-your-package**. Second, the `plt.show()` at the end: `plot_growth_rate()` returns the `matplotlib` figure it creates, and in a Jupyter notebook a figure that's also the last value in a cell gets displayed twice. Ending the cell with `plt.show()` means the plot is displayed just once.
+There are two things worth noting in this code. First, the `../` in the file path: our notebook lives in *`docs/`*, and both Jupyter and `mkdocs-jupyter` run it from that directory, so we point one level up to the project root, where we saved the CSV in **@sec-03-adding-dependencies-to-your-package**. Second, how we display the plot: `plot_growth_rate()` returns the `matplotlib` figure it creates, and in a Jupyter notebook a figure that's also the last value in a cell gets displayed twice. Assigning the figure to `fig` and ending the cell with `plt.show()` means the plot is displayed just once.
 
 Now when we build our documentation, this Jupyter Notebook(s) will be rendered into it, including any output from the cells.
 
@@ -1514,7 +1516,7 @@ Tagging a release means that we permanently "tag" a specific point in our reposi
 Tagging a release is a two-step process involving both Git and GitHub:
 
 1. Create a tag marking a specific point in a repository's history using the command `git tag`\index{Git}.
-2. On GitHub\index{GitHub}, create a release of all the files in your repository (usually in the form of a zipped archive like *.zip* or *.tar.gz*) based on your tag. Others can then download this release if they wish to view or use your package's source files as they existed at the time the tag was created.
+2. On GitHub\index{GitHub}, create a release of all the files in your repository (usually in the form of a compressed archive like *.zip* or *.tar.gz*) based on your tag. Others can then download this release if they wish to view or use your package's source files as they existed at the time the tag was created.
 
 We'll demonstrate this process by tagging a release of v0.1.0 of our `snakegrow` package (it's common to prefix a tag with "v" for "version"). First, we need to create a tag identifying the state of our repository at v0.1.0 and then push the tag to GitHub using the following `git` commands at the command line:
 
@@ -1523,13 +1525,13 @@ $ git tag v0.1.0
 $ git push --tags
 ```
 
-Now if you go to the `snakegrow` repository on GitHub and navigate to the "Releases" tab, you should see a tag like that shown in @fig-03-tag.
+Now if you go to the `snakegrow` repository on GitHub, you'll see a "Releases" section in the sidebar on the right of the page. Click the "1 tag" link there, and you should see a tag like that shown in @fig-03-tag.
 
 \newpage
 
 ![Tag of v0.1.0 of snakegrow on GitHub.](images/03-tag.png){#fig-03-tag width="100%" fig-alt="Tag of v0.1.0 of snakegrow on GitHub."}
 
-To create a release from this tag, click "Draft a new release". You can then identify the tag from which to create the release and optionally add some additional details about the release as shown in @fig-03-release-1.
+To create a release from this tag, click the "..." menu next to the tag and select "Create release". You can then identify the tag from which to create the release and optionally add some additional details about the release as shown in @fig-03-release-1.
 
 \newpage
 
@@ -1603,7 +1605,7 @@ Those two new files are the sdist and wheel for our `snakegrow` package. A user 
 
 ```bash
 $ uv run --isolated --no-project --with dist/snakegrow-0.1.0-py3-none-any.whl \
-  python3.12 -c "from snakegrow.snakegrow import growth_rate; print(growth_rate(500, 600, 100))"
+  python -c "from snakegrow.snakegrow import growth_rate; print(growth_rate(500, 600, 100))"
 ```
 
 ```md
@@ -1611,13 +1613,13 @@ Installed 13 packages in 47ms
 1.0
 ```
 
-There's a bit going on in that command. `--with` installs the given distribution into a temporary environment, `--isolated` and `--no-project` tell `uv` to keep that environment separate from our project and its *`.venv`*, and `python3.12 -c "..."` runs a short snippet of Python code in it. When the command finishes, the temporary environment is discarded and our development environment is left untouched. Thanks to the src layout, Python can't accidentally import our package from the *`src/`* directory here either, so we know we're really testing the installed wheel.
+There's a bit going on in that command. `--with` installs the given distribution into a temporary environment, `--isolated` and `--no-project` tell `uv` to keep that environment separate from our project and its *`.venv`*, and `python -c "..."` runs a short snippet of Python code in it (`uv` uses the Python version in our *`.python-version`* file). When the command finishes, the temporary environment is discarded and our development environment is left untouched. Thanks to the src layout, Python can't accidentally import our package from the *`src/`* directory here either, so we know we're really testing the installed wheel.
 
 Installing from the sdist works the same way:
 
 ```bash
 $ uv run --isolated --no-project --with dist/snakegrow-0.1.0.tar.gz \
-  python3.12 -c "from snakegrow.snakegrow import growth_rate; print(growth_rate(500, 600, 100))"
+  python -c "from snakegrow.snakegrow import growth_rate; print(growth_rate(500, 600, 100))"
 ```
 
 ```md
@@ -1632,11 +1634,11 @@ Note in the output above how installing from an sdist requires a build step prio
 Creating a distribution for our package is most useful if we make it available on an online repository like the Python Package Index (PyPI\index{PyPI}), the official online software repository for Python. This would allow users to simply run `pip install snakegrow` to install our package, without needing the sdist or wheel files locally, and we'll do this in the next section. But even if you don't intend to share your package, it can still be useful to build and install distributions for two reasons:
 
 1. A distribution is a self-contained copy of your package's source files that's easy to move around and store on your computer. It makes it easy to retain distributions for different versions of your package, so that you can re-use or share them if you ever need to.
-2. Recall that `uv` installs package in "editable mode", such that a link to the package's location is installed, rather than an independent distribution of the package itself. This is useful for *development purposes*, because it means that any changes to the source code will be immediately reflected when you next `import` the package, without the need to `uv sync` again. However, for *users* of your package (including yourself using your package in other projects), it is often better to install a "non-editable" version of the package (the default behavior when you `pip install` an sdist or wheel) because a non-editable installation will remain stable and immune to any changes made to the source files on your computer.
+2. Recall that `uv` installs package in "editable mode", such that a link to the package's location is installed, rather than an independent distribution of the package itself. This is useful for *development purposes*, because it means that any changes to the source code will be immediately reflected when you next `import` the package, without the need to `uv sync` again. However, for *users* of your package (including yourself using your package in other projects), it is often better to install a "non-editable" version of the package (the default behavior when you `pip install` an sdist or wheel) because a non-editable installation will remain stable and immune to any changes made to the source files on your computer, which makes code that uses your package more reproducible.
 
 ### Publishing to TestPyPI {#sec-03-publishing-to-testpypi}
 
-At this point, we have distributions of `snakegrow` that we want to share with the world by publishing\index{publish} to [PyPI](https://pypi.org/)\index{PyPI}. However, it is good practice to do a "dry run" and check that everything works as expected by submitting to [TestPyPi](https://test.pypi.org/) first. `uv`\index{uv} has a `publish` command, which we can use to do this, however the default behavior is to publish to PyPI. So we need to add TestPyPI\index{TestPyPI} to the list of repositories\index{software repository} `uv` knows about by updating our *`pyproject.toml`* file with a `[[tool.uv.index]]` section:
+At this point, we have distributions of `snakegrow` that we want to share with the world by publishing\index{publish} to [PyPI](https://pypi.org/)\index{PyPI}. However, it is good practice to do a "dry run" and check that everything works as expected by submitting to [TestPyPI](https://test.pypi.org/) first. TestPyPI is a separate test instance of the Python Package Index where you can upload and install packages without affecting the real PyPI. We test on TestPyPI first because a release on PyPI can't be re-uploaded under the same version number, so any mistakes there are permanent. `uv`\index{uv} has a `publish` command, which we can use to do this, however the default behavior is to publish to PyPI. So we need to add TestPyPI\index{TestPyPI} to the list of repositories\index{software repository} `uv` knows about by updating our *`pyproject.toml`* file with a `[[tool.uv.index]]` section:
 
 ```toml
 [[tool.uv.index]]
@@ -1653,20 +1655,29 @@ $ uv publish --index testpypi --token <your-long-testpypi-token>
 ```
 
 ```md
-Publishing snakegrow (0.1.0) to test-pypi
- - Uploading snakegrow-0.1.0-py3-none-any.whl 100%
- - Uploading snakegrow-0.1.0.tar.gz 100%
+Publishing 2 files to https://test.pypi.org/legacy/
+Hashing snakegrow-0.1.0-py3-none-any.whl (3.2KiB)
+Uploading snakegrow-0.1.0-py3-none-any.whl (3.2KiB)
+Hashing snakegrow-0.1.0.tar.gz (2.3KiB)
+Uploading snakegrow-0.1.0.tar.gz (2.3KiB)
 ```
 
-Now we should be able to visit our package on TestPyPI. The URL for our `snakegrow` package is: <https://test.pypi.org/project/snakegrow/>. We can try installing our package using `pip` from the command line with the following command:
+Now we should be able to visit our package on TestPyPI. The URL for our `snakegrow` package is: <https://test.pypi.org/project/snakegrow/>. We can check that our package installs and works by installing it from TestPyPI into a temporary, throwaway environment, just like we did with our wheel in **@sec-03-building-your-package**:
 
 ```bash
-$ uv pip install --index-url https://test.pypi.org/simple/ \
-  --extra-index-url https://pypi.org/simple \
-  snakegrow
+$ uv run --isolated --no-project --refresh-package snakegrow \
+  --default-index https://test.pypi.org/simple/ \
+  --index https://pypi.org/simple/ \
+  --with snakegrow \
+  python -c "from snakegrow.snakegrow import growth_rate; print(growth_rate(500, 600, 100))"
 ```
 
-By default `pip install` will search PyPI for the named package. However, we want to search TestPyPI because that is where we uploaded our package. The argument `--index-url` points `pip` to the TestPyPI index. However, it's important to note that not all developers upload their packages to TestPyPI; some only upload them directly to PyPI. If your package depends on packages that are not on TestPyPI you can tell `pip` to try and look for them on PyPI instead. To do that, you can use the argument `--extra-index-url` as we do in the command above.
+```md
+Installed 13 packages in 52ms
+1.0
+```
+
+By default, `uv` looks for packages on PyPI. Here, `--default-index` points `uv` to TestPyPI instead, because that's where we uploaded our package. However, not all developers upload their packages to TestPyPI, so our package's dependencies (like `pandas` and `matplotlib`) may not be there. The `--index` argument adds PyPI back as an extra index, which `uv` checks first: our dependencies come from PyPI, and only `snakegrow`, which isn't on PyPI yet, comes from TestPyPI. This is another reason to choose a unique name for your package: if a package with the same name already exists on PyPI, `uv` will install that one instead! Finally, `--refresh-package` makes sure `uv` fetches the version of `snakegrow` we just uploaded, rather than a copy it may have cached earlier.
 
 ::: {.callout-note}
 **Trusted Publishing**\index{Trusted Publishing}
@@ -1680,6 +1691,14 @@ If you were able to upload your package to TestPyPI\index{TestPyPI} and install 
 
 ```bash
 $ uv publish --token <your-long-pypi-token>
+```
+
+```md
+Publishing 2 files to https://upload.pypi.org/legacy/
+Hashing snakegrow-0.1.0-py3-none-any.whl (3.2KiB)
+Uploading snakegrow-0.1.0-py3-none-any.whl (3.2KiB)
+Hashing snakegrow-0.1.0.tar.gz (2.3KiB)
+Uploading snakegrow-0.1.0.tar.gz (2.3KiB)
 ```
 
 ::: {.callout-note}
@@ -1708,7 +1727,7 @@ Before moving onto the next chapter, let's summarize a reference list of all the
     ```
     
 2. (Optional) Put your package under version control (**@sec-03-put-your-package-under-version-control**).
-3. Create and activate a virtual environment using `uv` (**@sec-03-create-a-virtual-environment**).
+3. Create a virtual environment and install your package into it using `uv` (**@sec-03-create-a-virtual-environment**).
 
     ```bash
     $ uv sync
@@ -1733,13 +1752,11 @@ Before moving onto the next chapter, let's summarize a reference list of all the
     $ uv run pytest tests/ --cov=<your-package-name>
     ```
     
-7. (Optional) Create documentation source files for your package (**@sec-03-package-documentation**). Use `mkdocs` to compile and generate an HTML render of your documentation. Don't forget there are plenty of extensions out there for `mkdocs` to help you build beautiful, functional, automated documentation as we explored in **@sec-03-building-documentation**. Also recall that `uv run mkdocs build` builds the source files for your static documentation website, if you just wish to view it while you're developing it, use `uv run mkdocs serve` instead.
+7. (Optional) Create documentation source files for your package (**@sec-03-package-documentation**). Use `mkdocs` to compile and generate an HTML render of your documentation. Don't forget there are plenty of extensions out there for `mkdocs` to help you build beautiful, functional, automated documentation as we explored in **@sec-03-building-documentation**. Use `uv run mkdocs serve` to preview your documentation while you write it.
     
     ```bash
     $ uv add --dev mkdocs-material
-    $ cd docs
-    $ uv run mkdocs build
-    $ cd ..
+    $ uv run mkdocs serve
     ```
     
 8. (Optional) Host documentation online with [GitHub Pages](https://pages.github.com)\index{GitHub Pages} (**@sec-03-hosting-documentation-online**).
@@ -1759,9 +1776,10 @@ Before moving onto the next chapter, let's summarize a reference list of all the
 
     ```bash
     $ uv publish --index testpypi --token <your-long-testpypi-token>
-    $ uv pip install --index-url https://test.pypi.org/simple/ \
-      --extra-index-url https://pypi.org/simple \
-      <your-package-name>
+    $ uv run --isolated --no-project --refresh-package <your-package-name> \
+      --default-index https://test.pypi.org/simple/ \
+      --index https://pypi.org/simple/ \
+      --with <your-package-name> python -c "import <your-package-name>"
     ```
     
 12. (Optional) Publish your distributions to [PyPI](https://pypi.org/). Your package can now be installed by anyone using `pip` (**@sec-03-publishing-to-pypi**).
