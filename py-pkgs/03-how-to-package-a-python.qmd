@@ -195,6 +195,14 @@ branch 'main' set up to track 'origin/main'.
 
 ## Growth rates of gartersnakes
 
+With our package structure and version control set up, let's turn to what our package will actually do. As a reminder, `snakegrow` will help us understand how fast San Francisco gartersnakes grow, using real data from a capture-recapture study, where snakes are caught, measured, released, and later caught and measured again. By the end of this chapter, `snakegrow` will be able to:
+
+- calculate a snake's growth rate from its body length at two captures;
+- load a dataset of capture-recapture records and add a growth rate to every row; and,
+- plot growth rate against body size.
+
+We'll start with the first of these.
+
 ### Developing our code {#sec-03-developing-our-code}
 
 Before even thinking about making a package, we'll first develop the code we want to package up. Our `snakegrow` package will calculate the growth rate of a snake between two captures, given its body length (in millimetres) at each capture and the number of days between them. We can define growth rate as the change in length divided by the number of days:
@@ -206,12 +214,10 @@ $$
 We can develop this logic interactively by opening up a Python interpreter at the command line:
 
 ```bash
-$ uv run python3.12
+$ uv run --no-project python3.12
 ```
 
-::: {.callout-tip}
-You'll notice we're prefixing our commands with `uv run`\index{uv!run}. This tells `uv` to run a command inside the project's virtual environment, creating that environment and installing the project (and its dependencies) into it first if it doesn't already exist or is out of date. We'll see `uv run` throughout this chapter — it's `uv`'s way of making sure you (and anyone else working on the package) are always running code against a consistent, up-to-date environment, without having to manually activate anything.
-:::
+We'll explain `uv run` properly in **@sec-03-installing-your-package**, once we have some package code to run. For now, the `--no-project` option tells `uv` to start Python 3.12 without setting anything up for our `snakegrow` project yet.
 
 Let's calculate a growth rate by hand first. Suppose a snake measured 500 mm at its first capture and 600 mm at a second capture, 100 days later:
 
@@ -232,17 +238,17 @@ That snake grew 1 mm per day on average. The calculation is always the same: the
 
 In **@sec-03-developing-our-code** we worked out the arithmetic for a single pair of measurements. But it would be a pain to retype that arithmetic every time we have a new pair of captures! To make things reusable, let's turn it into a function called `growth_rate()` by defining it in our Python interpreter:
 
-::: {.callout-tip}
-We've added a short documentation string (docstring) to the function here using triple quotes. We'll talk more about docstrings in **@sec-03-writing-docstrings**.
-
-You'll also notice the `: float`, `: int`, and `-> float` annotations in the function signature. These are **type hints**\index{type hints} — an optional syntax (introduced in [PEP 484](https://peps.python.org/pep-0484/)) for declaring the expected types of a function's parameters and its return value; very useful information for the users of your code. Type hints have no effect at runtime; Python ignores them when executing your code. Their value comes from static type checkers — tools like [`mypy`](https://mypy-lang.org/) or [`pyright`](https://github.com/microsoft/pyright) — that read the annotations and warn you about type mismatches before you ever run the code. When you ship a package that includes type hints, you signal this to type checkers by including a *`py.typed`* marker file in your package directory, which we'll see shortly.
-:::
-
 ```python
 >>> def growth_rate(start_mm: float, end_mm: float, days: int) -> float:
         """Calculate growth rate in millimetres per day between two captures."""
         return (end_mm - start_mm) / days
 ```
+
+::: {.callout-tip}
+We've added a short documentation string (docstring) to the function here using triple quotes. We'll talk more about docstrings in **@sec-03-writing-docstrings**.
+
+You'll also notice the `: float`, `: int`, and `-> float` annotations in the function signature. These are **type hints**\index{type hints} — an optional syntax (introduced in [PEP 484](https://peps.python.org/pep-0484/)) for declaring the expected types of a function's parameters and its return value; very useful information for the users of your code. Type hints have no effect at runtime; Python ignores them when executing your code. Their value comes from static type checkers — tools like [`mypy`](https://mypy-lang.org/) or [`pyright`](https://github.com/microsoft/pyright) — that read the annotations and warn you about type mismatches before you ever run the code. When you ship a package that includes type hints, you signal this to type checkers by including a *`py.typed`* marker file in your package directory, which we'll see shortly.
+:::
 
 We can now use our function as follows:
 
@@ -254,7 +260,13 @@ We can now use our function as follows:
 1.0
 ```
 
-Unfortunately, if you quit from the Python interpreter, the function we just defined will be lost and you will have to define it again in new sessions.
+When you're finished with an interactive Python session, you can exit it by typing `exit()`:
+
+```python
+>>> exit()
+```
+
+Unfortunately, once you exit the Python interpreter, the function we just defined is lost, and you would have to define it again in every new session.
 
 The whole idea of a Python package is that we can store Python code, like our `growth_rate()` function, in a package that we, and others, can install, `import`, and use at any time and in any project. In the remainder of this chapter, we'll work towards packaging up the code we've written into a Python package called `snakegrow`.
 
@@ -315,7 +327,7 @@ def growth_rate(start_mm: float, end_mm: float, days: int) -> float:
 
 Before we install and test our package, we will set up a virtual environment\index{virtual environment} — an isolated, self-contained installation of Python and packages, separate from your computer's main Python installation and from any other project's environment. This matters because different projects often need different (and sometimes conflicting) versions of the same dependency; a virtual environment keeps each project's packages contained so they can't interfere with one another. We discussed virtual environments in general in **@sec-02-install-packaging-software**.
 
-There are several tools for creating and managing virtual environments, such as `conda`\index{conda} or Python's built-in `venv`. Throughout this book we use `uv`\index{uv}, since it already manages our package's dependencies and can create and manage the matching environment for us, with no separate tool or extra commands required. In a `uv`-managed project, running `uv sync` is all you need: it resolves your dependencies, creates a virtual environment in a *`.venv/`* directory, and installs your package into it — all in one step. We'll run `uv sync` in the next section once our *`pyproject.toml`* is ready, so you can see how it works.
+There are several tools for creating and managing virtual environments, such as `conda`\index{conda} or Python's built-in `venv`. Throughout this book we use `uv`\index{uv}, since it already manages our package's dependencies and can create and manage the matching environment for us, with no separate tool or extra commands required. In a `uv`-managed project, running `uv sync` is all you need: it resolves your dependencies, creates a virtual environment in a *`.venv/`* directory, and installs your package into it — all in one step. We'll run `uv sync` in the next section once our *`pyproject.toml`* is ready, so you can see how it works. You'll also find that `uv` creates this environment for you automatically the first time you use `uv run` in a project, if the environment doesn't exist yet, as we'll see shortly.
 
 ### Installing your package {#sec-03-installing-your-package}
 
@@ -356,25 +368,18 @@ $ uv sync
 ```
 
 ```md
+Using CPython 3.12.13
+Creating virtual environment at: .venv
 Resolved 1 package in 1ms
-Checked 1 package in 0.14ms
+      Built snakegrow @ file:///.../snakegrow
+Prepared 1 package in 3ms
+Installed 1 package in 3ms
+ + snakegrow==0.1.0 (from file:///.../snakegrow)
 ```
 
-You might be surprised that `uv sync` didn't install anything. That's because our package is already installed! The first time we used `uv run`, back in **@sec-03-developing-our-code**, `uv` created a virtual environment in a *`.venv/`* directory, created a *`uv.lock`* file, and installed our package into that environment. `uv sync` performs exactly these steps explicitly, but only does work when something is missing or out of date, which is why it just checked everything this time. It's the command a collaborator would run after downloading a copy of your project, to create an identical environment on their own computer.
+`uv sync` created a virtual environment in a new *`.venv/`* directory, installed our `snakegrow` package into it, and recorded the exact state of the environment in a new *`uv.lock`* file. It's also the command a collaborator would run after downloading a copy of your project, to create an identical environment on their own computer.
 
-::: {.callout-tip}
-**Using an IDE like Positron or VS Code?**
-
-If you open your package in an IDE such as [Positron](https://positron.posit.co) or VS Code and select the *`.venv`* environment that `uv` created as your Python interpreter, the IDE may prompt you to install `ipykernel`. This happens because `uv`-managed environments are kept minimal by default and don't include `pip` or `ipykernel`; your IDE's interactive console needs `ipykernel` to run code in a notebook-style session. You can resolve this by adding `ipykernel` as a development dependency:
-
-```bash
-$ uv add --dev ipykernel
-```
-
-We'll explain what a development dependency is, and why it's different from a regular dependency, in **@sec-03-running-tests**.
-:::
-
-::: {.callout-tip}
+::: {.callout-note}
 **Lockfiles and `uv.lock`**\index{lockfile}\index{uv.lock}
 
 Whenever `uv` creates or updates your environment (with `uv sync`, or automatically when you use `uv run`), it also writes a *`uv.lock`* file alongside your `pyproject.toml`. A lockfile records the *exact* version of every package in your environment — not just your direct dependencies, but every transitive dependency too. This is the key difference between a lockfile and the version constraints in `pyproject.toml`: your `pyproject.toml` might say "`numpy>=2.2`", while `uv.lock` pins it to, say, `numpy==2.4.1`. Anyone who subsequently runs `uv sync` — a collaborator, your CI pipeline, or yourself six months later — will get an identical environment, eliminating the classic "works on my machine" problem. Committing `uv.lock` to version control is therefore good practice.
@@ -399,7 +404,23 @@ $ uv run python3.12
 
 Looks like everything is working! We have now created and installed a simple Python package!
 
+::: {.callout-tip}
+You'll notice we're prefixing our command with `uv run`\index{uv!run}. This tells `uv` to run a command inside the project's virtual environment. Before running the command, `uv run` checks that the environment matches your *`pyproject.toml`* and *`uv.lock`*, and updates it if needed. If the environment doesn't exist yet, `uv run` creates it, just like `uv sync`, so in practice the first `uv run` in a new project often creates the environment for you. We'll use `uv run` throughout this chapter; it's `uv`'s way of making sure you (and anyone else working on the package) are always running code against a consistent, up-to-date environment, without having to manually activate anything.
+:::
+
 `uv` actually installs your locally-developed packages in "editable mode", which means that it installs a link to your package's code on your computer (rather than installing it as a independent piece of software). Editable installs\index{editable install} are commonly used by developers because it means that any edits made to the package's source code are immediately available the next time it is imported, without having to `uv sync` again. We'll talk more about installing packages in **@sec-03-building-and-distributing-your-package**.
+
+::: {.callout-warning}
+## Using an IDE like Positron or VS Code?
+
+If you open your package in an IDE such as [Positron](https://positron.posit.co) or VS Code and select the *`.venv`* environment that `uv` created as your Python interpreter, the IDE may prompt you to install `ipykernel`. This happens because `uv`-managed environments are kept minimal by default and don't include `pip` or `ipykernel`; your IDE's interactive console needs `ipykernel` to run code in a notebook-style session. You can resolve this by adding `ipykernel` as a development dependency:
+
+```bash
+$ uv add --dev ipykernel
+```
+
+We'll explain what a development dependency is, and why it's different from a regular dependency, in **@sec-03-running-tests**.
+:::
 
 In the next section, we'll show how to add code to our package that depends on another package. But for those using version control, it's a good idea to commit the changes we've made to *`src/snakegrow/snakegrow.py`* and the new *`uv.lock`* to local and remote version control\index{version control}:
 
@@ -442,10 +463,14 @@ Since we've paired up each snake's two capture records into a single row ourselv
 $ curl -O https://raw.githubusercontent.com/py-pkgs/py-pkgs/main/sample-data/gartersnake_growth.csv
 ```
 
-Let's add two functions to *`src/snakegrow/snakegrow.py`*: `load_growth_data()`, which reads the CSV into a `pandas` [@mckinney2010] `DataFrame`, and `add_growth_rate()`, which applies our growth rate calculation to every row at once and adds the result as a new column. Put the `import pandas as pd` statement at the top of the module (by convention, imports go at the top of a Python file), and add the two new functions below `growth_rate()`:
+Let's add two functions to *`src/snakegrow/snakegrow.py`*: `load_growth_data()`, which reads the CSV into a `pandas` [@mckinney2010] `DataFrame`, and `add_growth_rate()`, which applies our growth rate calculation to every row at once and adds the result as a new column. Put the `import pandas as pd` statement at the top of the module (by convention, imports go at the top of a Python file), and add the two new functions below `growth_rate()`. Here's what *`src/snakegrow/snakegrow.py`* should now look like:
 
 ```python
 import pandas as pd
+
+def growth_rate(start_mm: float, end_mm: float, days: int) -> float:
+    """Calculate growth rate in millimetres per day between two captures."""
+    return (end_mm - start_mm) / days
 
 def load_growth_data(path: str) -> pd.DataFrame:
     """Load gartersnake growth data from a CSV file into a DataFrame."""
