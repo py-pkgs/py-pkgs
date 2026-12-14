@@ -193,7 +193,7 @@ To github.com:TomasBeuzen/snakegrow.git
 branch 'main' set up to track 'origin/main'.
 ```
 
-## Growth rates of gartersnakes
+## Growth rates of gartersnakes {#sec-03-growth-rates-of-gartersnakes}
 
 With our package structure and version control set up, let's turn to what our package will actually do. As a reminder, `snakegrow` will help us understand how fast San Francisco gartersnakes grow, using real data from a capture-recapture study, where snakes are caught, measured, released, and later caught and measured again. By the end of this chapter, `snakegrow` will be able to:
 
@@ -674,7 +674,7 @@ You can read more about the implications and issues of version constraints in He
 
 At this point we have developed a package that can load real data, calculate growth rates, and plot the results. But how can we be certain that our package works correctly and produces reliable results?
 
-One thing we can do is write tests\index{tests} for our package that check the package is working as expected. This is particularly important if you intend to share your package with others (you don't want to share code that doesn't work!). But even if you don't intend to share your package, writing tests can still be helpful to catch errors in your code and to write new code without breaking any tried-and-tested existing functionality. If you don't want to write to tests for your package feel free to skip to **@sec-03-package-documentation**.
+One thing we can do is write tests\index{tests} for our package that check the package is working as expected. This is particularly important if you intend to share your package with others (you don't want to share code that doesn't work!). But even if you don't intend to share your package, writing tests can still be helpful to catch errors in your code and to write new code without breaking any tried-and-tested existing functionality. If you don't want to write to tests for your package feel free to skip to **@sec-03-growth-rates-of-gartersnakes**.
 
 Many of us already conduct informal tests of our code by running it a few times in a Python session to see if it's working as we expect, and if not, changing the code and repeating the process. This is called "manual testing" or "exploratory testing". However, when writing software, it's preferable to define your tests in a more formal and reproducible way.
 
@@ -697,9 +697,9 @@ AssertionError: Person is younger than 18!
 
 Note how the first two "ages" (32 and 19) are verified, with an "Age verified!" message printed to screen. But the third age of 9 fails the `assert`, so an error message is raised and the program terminates before checking the last age of 75.
 
-Using the `assert` statement, let's write a test for the `growth_rate()` function of our `snakegrow` package. There are different kinds of tests used to test software (unit tests, integration tests, regression tests, etc.); we discuss these in **Chapter 5: [Testing](#sec-05-testing)**. For now, we'll write a unit test\index{tests!unit test}. Unit tests evaluate a single "unit" of software, such as a Python function, to check that it produces an expected result. A simple unit test to check a function's expected output consists of:
+Using the `assert` statement, let's write a test for the `growth_rate()` function of our `snakegrow` package. There are different kinds of tests used to test software (unit tests, integration tests, regression tests, etc.); we discuss these in **Chapter 5: [Testing](#sec-05-testing)**. For now, we'll write a unit test\index{tests!unit test}. Unit tests evaluate a single "unit" of software, such as a Python function, to check that it produces an expected result. A basic unit test to check a function's expected output consists of:
 
-1. Some small or simple version of the data the function processes (called a "*fixture\index{tests!fixture}*").
+1. Some small or simplified version of the data the function processes (called a "*fixture\index{tests!fixture}*").
 2. The *actual* result that the code produces given the fixture.
 3. The *expected* result of the test, which is compared to the *actual* result using an `assert` statement.
 
@@ -1078,7 +1078,7 @@ The source and configuration files to build documentation using `mkdocs` typical
 $ uv run mkdocs new .
 ```
 
-We now have a simple documentation structure set up:
+We now have a basic documentation structure set up:
 
 ``` {.md emphasize-lines="5-7"}
 snakegrow
@@ -1495,7 +1495,7 @@ Now when we build our documentation, this Jupyter Notebook(s) will be rendered i
 $ uv run mkdocs serve
 ```
 
-![A simple Jupyter Notebook using code from snakegrow.](images/03-jupyter-example-1.png){#fig-03-jupyter-example-1 width="100%" fig-alt="A simple Jupyter Notebook using code from snakegrow."}
+![A Jupyter Notebook using code from snakegrow.](images/03-jupyter-example-1.png){#fig-03-jupyter-example-1 width="100%" fig-alt="A Jupyter Notebook using code from snakegrow."}
 
 @fig-03-jupyter-example-2 below shows an example of a more comprehensive notebook demonstrating the use of `snakegrow`. You don't need to copy this example, but what's important to note is that the code and outputs are generated using our package itself, they have not been written manually, and you can thus generate comprehensive, and reproducible examples of using your package.
 

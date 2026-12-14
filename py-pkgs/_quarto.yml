@@ -11,7 +11,7 @@ book:
   edition: "2nd edition (draft)"
   author:
     - Tomas Beuzen
-    - Tiffany Timbers
+    - Tiffany A. Timbers
   license: "CC BY-NC-SA 4.0"
   site-url: https://py-pkgs.org
   repo-url: https://github.com/py-pkgs/py-pkgs
