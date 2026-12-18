@@ -58,7 +58,7 @@ In our earlier demonstration with the `count_letters()` function, we swapped ste
 
 Writing your tests before your code is known as "test-driven development\index{tests!test-driven development}", and advocates of this approach suggest that it helps you better understand the code you need to write, prevent bugs, and ultimately save you time. However in practice, writing your tests first or last doesn't seem to have a significant impact on overall development time[@fucci2016]. Regardless of when you choose to formally write your tests, all developers should at least think about the specifications of their code before they write it. What might the inputs look like? What will the output look like? Are there any [edge cases](https://en.wikipedia.org/wiki/Edge_case) to consider? Taking a moment to consider and write down these specifications will help you write code effectively and efficiently.
 
-Ultimately, the testing workflow is all about working incrementally and iteratively. The idea is to make small changes to your code as you add features or identify bugs, test it, write more tests, repeat. Managing and executing such a workflow manually like we did above would clearly be inefficient. Instead, a test framework is typically used to help manage the testing workflow in an efficient, automated, and reproducible way. `pytest` is one of the most common test frameworks for Python packages. We used it to help test our `pycounts` package in **@sec-03-running-tests**. In the rest of this chapter, we'll continue to explore how `pytest` can be used to test a package and will demonstrate concepts by writing tests for the `pycounts` package.
+Ultimately, the testing workflow is all about working incrementally and iteratively. The idea is to make small changes to your code as you add features or identify bugs, test it, write more tests, repeat. Managing and executing such a workflow manually like we did above would clearly be inefficient. Instead, a test framework is typically used to help manage the testing workflow in an efficient, automated, and reproducible way. `pytest` is one of the most common test frameworks for Python packages. We used it to help test our `snakegrow` package in **@sec-03-running-tests**. In the rest of this chapter, we'll continue to explore how `pytest` can be used to test a package and will demonstrate concepts by writing tests for the `snakegrow` package.
 
 ## Test structure {#sec-05-test-structure}
 
@@ -67,76 +67,68 @@ To use `pytest`\index{tests!pytest} as a testing framework, it expects tests to 
 1. Tests are defined as functions prefixed with `test_` and contain one or more statements that `assert`\index{tests!assert} code produces an expected result or raises a particular error.
 2. Tests are put in files of the form *`test_*.py`* or *`*_test.py`*, and are usually placed in a directory called *`tests/`* in a package's root.
 
-Tests can be executed using the command `pytest` at the command line and pointing it to the directory your tests live in (i.e., `pytest tests/`). `pytest` will find all files of the form *`test_*.py`* or *`*_test.py`* in that directory and its subdirectories, and execute any functions with names prefixed with `test_`.
+Tests can be executed using the command `pytest` at the command line and pointing it to the directory your tests live in (i.e., `uv run pytest tests/`). `pytest` will find all files of the form *`test_*.py`* or *`*_test.py`* in that directory and its subdirectories, and execute any functions with names prefixed with `test_`.
 
-As an example, consider the structure of the `pycounts` package we developed in **Chapter 3: [The Whole Game: How to Package a Python](#sec-03-how-to-package-a-python)**:
+As an example, consider the structure of the `snakegrow` package we developed in **Chapter 3: [The Whole Game: How to Package a Python](#sec-03-how-to-package-a-python)** and extended in **Chapter 4: [Package structure and distribution](#sec-04-package-structure-and-distribution)**:
 
-``` {.md emphasize-lines="14-16"}
-pycounts
-├── .readthedocs.yml
-├── CHANGELOG.md
-├── CONDUCT.md
-├── CONTRIBUTING.md
+``` {.md emphasize-lines="15-16"}
+snakegrow
 ├── docs
 │   └── ...
 ├── LICENSE
 ├── README.md
-├── poetry.lock
 ├── pyproject.toml
 ├── src
-│   └── ...
-└── tests                 <--------
-    ├── einstein.txt      <--------
-    └── test_pycounts.py  <--------
+│   └── snakegrow
+│       ├── __init__.py
+│       ├── data
+│       │   └── gartersnake_growth.csv
+│       ├── datasets.py
+│       ├── plotting.py
+│       └── snakegrow.py
+├── tests                  <--------
+│   └── test_snakegrow.py  <--------
+└── uv.lock
 ```
 
-The file *`einstein.txt`* is a text file we created in **@sec-03-writing-tests** to use in our tests. It includes a quote from Albert Einstein:
-
->*"Insanity is doing the same thing over and over and expecting different results."*
-
-The file *`test_pycounts.py`* is where the tests we want to run with `pytest` should be. That file contains the following test we wrote in **@sec-03-running-tests**, using the format expected by `pytest`, a function prefixed with `test_` that includes an `assert` statement.
+The file *`test_snakegrow.py`* is where the tests we want to run with `pytest` should be. That file currently contains the single test we wrote in **@sec-03-running-tests**, using the format expected by `pytest`: a function prefixed with `test_` that includes an `assert` statement.
 
 ```python
-from pycounts.pycounts import count_words
-from collections import Counter
+from snakegrow.snakegrow import growth_rate
 
-def test_count_words():
-    """Test word counting from a file."""
-    expected = Counter({'insanity': 1, 'is': 1, 'doing': 1, 
-                        'the': 1, 'same': 1, 'thing': 1, 
-                        'over': 2, 'and': 2, 'expecting': 1,
-                        'different': 1, 'results': 1})
-    actual = count_words("tests/einstein.txt")
-    assert actual == expected, "Einstein quote counted incorrectly!"
+
+def test_growth_rate():
+    """Test growth rate calculation between two captures."""
+    assert growth_rate(500, 600, 100) == 1.0, "Growth rate calculated incorrectly!"
 ```
 
-To use `pytest` to run this test it should first be installed as a development dependency\index{dependency!development dependency} of your package. If using `poetry` as a packaging tool, as we do in this book, that can be done with the following command:
+Unlike the word-counting example of the first edition, `snakegrow`'s tests work with tabular data, so most of the fixtures\index{tests!fixture} in this chapter are small `pandas` `DataFrame`s we build in Python rather than files we load from disk. We'll create one file-based fixture later, in **@sec-05-setup-and-teardown**, when we look at setting up and tearing down test resources.
 
-::: {.callout-warning}
-## Attention
-
-If you're following on from **Chapter 3: [The Whole Game: How to Package a Python](#sec-03-how-to-package-a-python)** and created a virtual environment for your `pycounts` package using `conda`, as we did in **@sec-03-create-a-virtual-environment**, be sure to activate that environment before continuing with this chapter by running `conda activate pycounts` at the command line.
-:::
+We added `pytest` as a development dependency\index{dependency!development dependency} of `snakegrow` back in **@sec-03-running-tests**. If you're joining at this chapter and don't have it yet, add it now:
 
 ```bash
-$ poetry add --group dev pytest
+$ uv add --dev pytest
 ```
 
 With `pytest` installed, we use the following command from our root package directory to run our test:
 
 ```bash
-$ pytest tests/
+$ uv run pytest tests/
 ```
 
 ```md
 ========================= test session starts =========================
 ...
-collected 1 item                                                                                                              
+collected 1 item
 
-tests/test_pycounts.py .                                         [100%]
+tests/test_snakegrow.py .                                        [100%]
 
 ========================== 1 passed in 0.01s ==========================
 ```
+
+::: {.callout-tip}
+Recall from **@sec-03-installing-your-package** that `uv run` executes a command inside your project's virtual environment\index{virtual environment}, creating or updating that environment first if it has drifted from your *`pyproject.toml`* and *`uv.lock`*. That means there's no environment to activate by hand before running your tests, and the `pytest` that runs is always the one pinned in your project — the same one your collaborators and your CI pipeline will use.
+:::
 
 The output of `pytest` provides some basic system information, along with how many tests were run and what percentage passed. If a test fails, it will output the traceback of the error, so you can see exactly which test failed and why. In the next section, we'll go into more detail about how to write different kinds of tests in `pytest`.
 
@@ -144,7 +136,7 @@ The output of `pytest` provides some basic system information, along with how ma
 
 There are several kinds of tests commonly used to test Python packages: unit tests, integration tests, and regression tests. In this section, we'll explore and demonstrate what these tests are and how to write them in `pytest`.
 
-### Unit tests
+### Unit tests {#sec-05-unit-tests}
 
 Unit tests\index{tests!unit test} are the most common type of test you will write. A unit test verifies that an independent unit of code (e.g., a Python function) is working as expected in a particular situation. It will typically comprise:
 
@@ -152,100 +144,106 @@ Unit tests\index{tests!unit test} are the most common type of test you will writ
 2. The *actual* result that the code produces given the fixture.
 3. The *expected* result of the test, which is compared to the *actual* result, typically using an `assert`\index{tests!assert} statement.
 
-The `test_count_words()` function of our `pycounts` package is an example of a unit test. Recall that our `count_words()` function can be used to calculate words counts in a text file. To test it, we created a small, sample text file called *`einstein.txt`* (our fixture), which contains the following quote:
-
->*"Insanity is doing the same thing over and over and expecting different results."*
-
-The result of our `count_words()` function using this fixture is the *actual* result. The fixture is small enough that we can count the words by hand, and that forms our *expected* result. Thus the unit test currently in our *`test_pycounts.py`* looks as follows:
+The `test_growth_rate()` function of our `snakegrow` package is an example of a unit test. Recall that `growth_rate()` takes a snake's body length at two captures and the days between them, and returns a growth rate in millimetres per day. Its fixture is simply a set of three numbers — a snake measured at 500 mm, then 600 mm, 100 days later — which is small enough to work out by hand: 100 mm over 100 days is 1.0 mm per day. That hand-calculated value is our *expected* result, and whatever `growth_rate(500, 600, 100)` returns is the *actual* result. Thus the unit test currently in our *`test_snakegrow.py`* looks as follows:
 
 ```python
-from pycounts.pycounts import count_words
-from collections import Counter
+from snakegrow.snakegrow import growth_rate
 
-def test_count_words():
-    """Test word counting from a file."""
-    expected = Counter({'insanity': 1, 'is': 1, 'doing': 1, 
-                        'the': 1, 'same': 1, 'thing': 1, 
-                        'over': 2, 'and': 2, 'expecting': 1,
-                        'different': 1, 'results': 1})
-    actual = count_words("tests/einstein.txt")
-    assert actual == expected, "Einstein quote counted incorrectly!"
+
+def test_growth_rate():
+    """Test growth rate calculation between two captures."""
+    assert growth_rate(500, 600, 100) == 1.0, "Growth rate calculated incorrectly!"
 ```
 
-A `pytest` test function can actually include multiple `assert` statements and if any of the included `assert` functions fail, the whole test will fail. As an example of a unit test with multiple `assert` statements, we'll write a new test in our *`test_pycounts.py`* file for the `plot_words()` function of our `pycounts.plotting` module. We developed the `plot_words()` function in **@sec-03-adding-dependencies-to-your-package** and show it below:
+A `pytest` test function can actually include multiple `assert` statements and if any of the included `assert` statements fail, the whole test will fail. As an example of a unit test with multiple `assert` statements, we'll write a new test in our *`test_snakegrow.py`* file for the `plot_growth_rate()` function of our `snakegrow.plotting` module. We developed that function in **@sec-03-adding-dependencies-to-your-package** and show it below:
 
 \newpage
 
 ```python
 import matplotlib.pyplot as plt
+import pandas as pd
 
-def plot_words(word_counts, n=10):
-    """Plot a bar chart of word counts.
-    
+
+def plot_growth_rate(data: pd.DataFrame):
+    """Plot growth rate against starting body length, coloured by sex.
+
     Parameters
     ----------
-    word_counts : collections.Counter
-        Counter object of word counts.
-    n : int, optional
-        Plot the top n words. By default, 10.
-    
+    data : pandas.DataFrame
+        Must contain `body_length_start_mm`, `growth_rate_mm_per_day`,
+        and `sex` columns.
+
     ...rest of docstring hidden...
     """
-    top_n_words = word_counts.most_common(n)
-    word, count = zip(*top_n_words)
-    fig = plt.bar(range(n), count)
-    plt.xticks(range(n), labels=word, rotation=45)
-    plt.xlabel("Word")
-    plt.ylabel("Count")
+    colors = {"male": "tab:blue", "female": "tab:orange", "unknown": "tab:gray"}
+    fig, ax = plt.subplots()
+    for sex, group in data.groupby("sex"):
+        ax.scatter(
+            group["body_length_start_mm"],
+            group["growth_rate_mm_per_day"],
+            color=colors[sex],
+            label=sex,
+        )
+    ax.set_xlabel("Body length at first capture (mm)")
+    ax.set_ylabel("Growth rate (mm/day)")
+    ax.legend(title="Sex")
     return fig
 ```
 
-Our function takes in a `Counter` object of word counts and outputs a `matplotlib` bar chart. To test that it's working as expected with a unit test, we'll:
+Our function takes in a `DataFrame` of growth data and returns a `matplotlib` figure with one scatter series per sex. To test that it's working as expected with a unit test, we'll:
 
-- Use the manually counted words from the Einstein quote as a fixture.
-- Use that fixture as an input to the `plot_words()` function to create a bar plot (the actual result).
-- `assert` that the plot is a `matplotlib` bar chart (`matplotlib.container.BarContainer`) and `assert` that there are ten bars in the bar chart (`n=10` is the default number of bars to plot in the `plot_words()` function, as you can see above).
+- Build a small `DataFrame` of three snakes as a fixture, with numbers chosen so the growth rates are obvious by hand (1.0, 0.5 and 0.0 mm per day).
+- Pass that fixture through `add_growth_rate()` and then into `plot_growth_rate()` to create a figure (the actual result).
+- `assert` that what comes back is a `matplotlib` figure (`matplotlib.figure.Figure`), and `assert` that it contains two scatter series — one for each sex present in the fixture.
 
-Below we show this unit test in Python code, and we'll add it to our *`test_pycounts.py`* file:
+Below we show this unit test in Python code, and we'll add it to our *`test_snakegrow.py`* file:
 
 \newpage
 
-``` {.python emphasize-lines="2-3, 9"}
-from pycounts.pycounts import count_words
-from pycounts.plotting import plot_words <--------
-import matplotlib                        <--------
-from collections import Counter
+``` {.python emphasize-lines="1-3, 11"}
+import matplotlib                                         <--------
+import pandas as pd                                       <--------
+from snakegrow.plotting import plot_growth_rate           <--------
+from snakegrow.snakegrow import add_growth_rate, growth_rate
 
-def test_count_words():
+
+def test_growth_rate():
     # ... same as before ...
 
-def test_plot_words():  <--------
-    """Test plotting of word counts."""
-    counts = Counter({'insanity': 1, 'is': 1, 'doing': 1, 
-                      'the': 1, 'same': 1, 'thing': 1, 
-                      'over': 2, 'and': 2, 'expecting': 1,
-                      'different': 1, 'results': 1})
-    fig = plot_words(counts)
-    assert isinstance(fig, matplotlib.container.BarContainer), \
-           "Wrong plot type"
-    assert len(fig.datavalues) == 10, \
-           "Incorrect number of bars plotted"
+
+def test_plot_growth_rate():  <--------
+    """Test plotting of growth rates."""
+    data = pd.DataFrame(
+        {
+            "sex": ["male", "female", "female"],
+            "body_length_start_mm": [500, 400, 450],
+            "body_length_end_mm": [600, 430, 450],
+            "days_between_captures": [100, 60, 50],
+        }
+    )
+    fig = plot_growth_rate(add_growth_rate(data))
+    assert isinstance(fig, matplotlib.figure.Figure), "Wrong plot type"
+    assert len(fig.axes[0].collections) == 2, "Expected one series per sex"
 ```
+
+::: {.callout-note}
+Each call to `ax.scatter()` adds a "collection" to the axis, so counting `fig.axes[0].collections` counts the scatter series on the plot. Our fixture contains two sexes, so we expect two. This is a deliberately shallow check: it confirms the function drew something of the right shape without pinning down what the plot *looks like*. We'll tackle that harder question in **@sec-05-visual-regression-tests**.
+:::
 
 Now that we've written a new test, we need to check that it is working. Running `pytest` at the command line should now show two tests were run:
 
 ```bash
-$ pytest tests/
+$ uv run pytest tests/
 ```
 
 ``` {.md emphasize-lines="3"}
 ========================= test session starts =========================
 ...
-collected 2 item                                                                                                              
+collected 2 items
 
-tests/test_pycounts.py .                                         [100%]
+tests/test_snakegrow.py ..                                       [100%]
 
-========================== 2 passed in 0.01s ==========================
+========================== 2 passed in 0.52s ==========================
 ```
 
 Looks like things are working as expected!
@@ -269,70 +267,68 @@ You can read more about the nuances of floating-point arithmetic in the Python [
 
 You can control how approximate you want the equality to be by using the `abs` and `rel` arguments of `pytest.approx()` to specify how much absolute or relative error you want to allow, respectively.
 
+This matters for `snakegrow` because almost every number it produces is a float. A real snake from our dataset grew from 456 mm to 670 mm over 763 days, which gives a growth rate of `0.2804718217562254` mm per day — not a number anyone wants to type into an `assert` by hand. Writing `assert growth_rate(456, 670, 763) == pytest.approx(0.2805, abs=1e-4)` expresses the same check far more legibly, and won't break if the last few digits shift on a different platform. We'll use `pytest.approx()` again in **@sec-05-regression-tests** when we pin down summary statistics for the full dataset.
+
 ### Test that a specific error is raised {#sec-05-test-that-a-specific-error-is-raised}
 
-Rather than `assert` that your code produces a particular output given a particular input, sometimes you want to check that your code raises\index{tests!raises} a particular error\index{tests!error} when used in the wrong way by a user. Consider again the `plot_words()` function of our `pycounts.plotting` module. From the docstring\index{docstring}, we see that the function expects users to pass a `Counter` object to the function:
+Rather than `assert` that your code produces a particular output given a particular input, sometimes you want to check that your code raises\index{tests!raises} a particular error\index{tests!error} when used in the wrong way by a user. Consider again the `plot_growth_rate()` function of our `snakegrow.plotting` module. From the docstring\index{docstring}, we see that the function expects users to pass a `pandas` `DataFrame` to the function:
 
 \newpage
 
-``` {.python emphasize-lines="8"}
+``` {.python emphasize-lines="10"}
 import matplotlib.pyplot as plt
+import pandas as pd
 
-def plot_words(word_counts, n=10):
-    """Plot a bar chart of word counts.
+
+def plot_growth_rate(data: pd.DataFrame):
+    """Plot growth rate against starting body length, coloured by sex.
 
     Parameters
     ----------
-    word_counts : collections.Counter  <--------
-        Counter object of word counts.
-    n : int, optional
-        Plot the top n words. By default, 10.
+    data : pandas.DataFrame  <--------
+        Must contain `body_length_start_mm`, `growth_rate_mm_per_day`,
+        and `sex` columns.
 
     ...rest of docstring hidden...
     """
-    top_n_words = word_counts.most_common(n)
-    word, count = zip(*top_n_words)
-    fig = plt.bar(range(n), count)
-    plt.xticks(range(n), labels=word, rotation=45)
-    plt.xlabel("Word")
-    plt.ylabel("Count")
-    return fig
+    colors = {"male": "tab:blue", "female": "tab:orange", "unknown": "tab:gray"}
+    fig, ax = plt.subplots()
+    for sex, group in data.groupby("sex"):
+        ...rest of function hidden...
 ```
 
-What happens if a user inputs a different object? For the sake of argument, let's consider what happens if they pass a list of words to our function:
+What happens if a user inputs a different object? For the sake of argument, let's consider what happens if they pass a list of strings to our function:
 
 ```python
->>> from pycounts.plotting import plot_words
->>> word_list = ["Pythons", "are", "non", "venomous"]
->>> plot_words(word_list)
+>>> from snakegrow.plotting import plot_growth_rate
+>>> snake_list = ["Pythons", "are", "non", "venomous"]
+>>> plot_growth_rate(snake_list)
 ```
 
 ```md
-AttributeError: 'list' object has no attribute 'most_common'
+AttributeError: 'list' object has no attribute 'groupby'
 ```
 
-This `AttributeError` message is not overly useful to our users. The problem is that our code uses the method `.most_common()`, which is specific to the `Counter` object and retrieves the top `n` counts from that object. To improve the user-experience, we might want to raise a more helpful error message to a user to tell them if they pass the wrong object type.
+This `AttributeError` message is not overly useful to our users. The problem is that our code uses the method `.groupby()`, which is specific to the `DataFrame` object and splits the data into one group per sex. To improve the user-experience, we might want to raise a more helpful error message to a user to tell them if they pass the wrong object type.
 
-Let's modify our `plot_words()` function to check that the `word_counts` argument is a `Counter` object using the `isinstance()` function and, if it's not, `raise` a `TypeError` with a useful message. The `raise` statement terminates a program and allows you to notify users of an error. There are many error types to choose from and you can even create your own, as discussed in the Python [documentation](https://docs.python.org/3/library/exceptions.html). We'll use the `TypeError` here because it is used to indicate that an object is of the wrong type. Our function, with this new checking code in it, now looks like this:
+Let's modify our `plot_growth_rate()` function to check that the `data` argument is a `DataFrame` using the `isinstance()` function and, if it's not, `raise` a `TypeError` with a useful message. The `raise` statement terminates a program and allows you to notify users of an error. There are many error types to choose from and you can even create your own, as discussed in the Python [documentation](https://docs.python.org/3/library/exceptions.html). We'll use the `TypeError` here because it is used to indicate that an object is of the wrong type. Add the two highlighted lines to *`src/snakegrow/plotting.py`*, so the top of the function now looks like this:
 
-``` {.python emphasize-lines="2, 9"}
+``` {.python emphasize-lines="10-11"}
 import matplotlib.pyplot as plt
-from collections import Counter  <--------
+import pandas as pd
 
-def plot_words(word_counts, n=10):
-    """Plot a bar chart of word counts.
+
+def plot_growth_rate(data: pd.DataFrame):
+    """Plot growth rate against starting body length, coloured by sex.
 
     ...rest of docstring hidden...
     """
-    if not isinstance(word_counts, Counter):  <--------
-        raise TypeError("'word_counts' should be of type 'Counter'.")
-    top_n_words = word_counts.most_common(n)
-    word, count = zip(*top_n_words)
-    fig = plt.bar(range(n), count)
-    plt.xticks(range(n), labels=word, rotation=45)
-    plt.xlabel("Word")
-    plt.ylabel("Count")
-    return fig
+    if not isinstance(data, pd.DataFrame):  <--------
+        raise TypeError("'data' should be of type 'pandas.DataFrame'.")
+    colors = {"male": "tab:blue", "female": "tab:orange", "unknown": "tab:gray"}
+    fig, ax = plt.subplots()
+    for sex, group in data.groupby("sex"):
+        ...rest of function hidden...
 ```
 
 ::: {.callout-tip}
@@ -349,47 +345,49 @@ We can check that our new error-handling code is working by starting a new Pytho
 \newpage
 
 ```python
->>> from pycounts.plotting import plot_words
->>> word_list = ["Pythons", "are", "non", "venomous"]
->>> plot_words(word_list)
+>>> from snakegrow.plotting import plot_growth_rate
+>>> snake_list = ["Pythons", "are", "non", "venomous"]
+>>> plot_growth_rate(snake_list)
 ```
 
 ```md
-TypeError: 'word_counts' should be of type 'Counter'.
+TypeError: 'data' should be of type 'pandas.DataFrame'.
 ```
 
-Great, our `plot_words()` function now raises a helpful `TypeError` when a user inputs the wrong type of object. But how can we test this functionality with `pytest`\index{tests!pytest}? We can use `pytest.raises()`. `pytest.raises()` is used as part of a `with` statement, which contains the code you expect to throw an error. Let's add the new unit test shown below, called `test_plot_words_error()`, to our test file *`test_pycounts.py`* to demonstrate this functionality.
+Great, our `plot_growth_rate()` function now raises a helpful `TypeError` when a user inputs the wrong type of object. But how can we test this functionality with `pytest`\index{tests!pytest}? We can use `pytest.raises()`. `pytest.raises()` is used as part of a `with` statement, which contains the code you expect to throw an error. Let's add the new unit test shown below, called `test_plot_growth_rate_error()`, to our test file *`test_snakegrow.py`* to demonstrate this functionality.
 
 ::: {.callout-tip}
-We've written a new test called `test_plot_words_error()`, rather than adding to our existing `test_plot_words()` test, because unit tests should be written to check one unit of code (i.e., a function) in one particular situation.
+We've written a new test called `test_plot_growth_rate_error()`, rather than adding to our existing `test_plot_growth_rate()` test, because unit tests should be written to check one unit of code (i.e., a function) in one particular situation.
 :::
 
-``` {.python emphasize-lines="5, 13"}
-from pycounts.pycounts import count_words
-from pycounts.plotting import plot_words
+``` {.python emphasize-lines="3, 16"}
 import matplotlib
-from collections import Counter
+import pandas as pd
 import pytest  <--------
+from snakegrow.plotting import plot_growth_rate
+from snakegrow.snakegrow import add_growth_rate, growth_rate
 
-def test_count_words():
+
+def test_growth_rate():
     # ... same as before ...
 
-def test_plot_words():
+
+def test_plot_growth_rate():
     # ... same as before ...
 
-def test_plot_words_error():  <--------
-    """Check TypeError raised when Counter not used."""
+
+def test_plot_growth_rate_error():  <--------
+    """Check TypeError raised when a DataFrame is not used."""
     with pytest.raises(TypeError):
-        list_object = ["Pythons", "are", "non", "venomous"]
-        plot_words(list_object)
+        plot_growth_rate(["not", "a", "dataframe"])
 ```
 
 \newpage
 
-In the new test above, we purposefully pass the wrong object type (a list) to `plot_words()` and expect it to raise a `TypeError`. Let's check that this new test, and our existing tests, all pass by running `pytest` at the terminal. `pytest` should now find and execute three tests:
+In the new test above, we purposefully pass the wrong object type (a list) to `plot_growth_rate()` and expect it to raise a `TypeError`. Let's check that this new test, and our existing tests, all pass by running `pytest` at the terminal. `pytest` should now find and execute three tests:
 
 ```bash
-$ pytest tests/
+$ uv run pytest tests/
 ```
 
 ``` {.md emphasize-lines="3"}
@@ -397,57 +395,67 @@ $ pytest tests/
 ...
 collected 3 items
 
-tests/test_pycounts.py .                                         [100%]
+tests/test_snakegrow.py ...                                      [100%]
 
-========================== 3 passed in 0.39s ==========================
+========================== 3 passed in 0.54s ==========================
 ```
 
-### Integration tests
+### Integration tests {#sec-05-integration-tests}
 
 The unit tests we've written above verify that the individual functions of our package work in isolation. But we should also test that they work correctly together. Such a test is called an "integration test\index{tests!integration test}" (because individual units of code are integrated into a single test).
 
 Integration tests are structured the same way as unit tests. We use a fixture to produce an actual result with our code, which is then compared to an expected result. As an example of an integration test we'll:
 
-- Use the "Einstein quote" text file, *`einstein.txt`*, as a fixture.
-- Count the words in the quote using the `count_words()` function.
-- Plot the word counts using the `plot_words()` function.
-- `assert` that a `matplotlib` bar chart was created, that the chart has 10 bars, and that the maximum word count in the chart is 2 (no word appears more than twice in the quote in the *`einstein.txt`* file).
+- Use the same small, three-snake `DataFrame` as a fixture.
+- Add a growth rate to every row using the `add_growth_rate()` function.
+- Plot those growth rates using the `plot_growth_rate()` function.
+- `assert` that a `matplotlib` figure was created, that its x-axis is labelled as we expect, and that its legend has one entry per sex in the fixture.
 
-The overall aim of this test is to check that the two core functions of our package `count_words()` and `plot_words()` work together (at least to our test specifications). It can be written and added to our *`test_pycounts.py`* file as follows:
+The overall aim of this test is to check that two core functions of our package, `add_growth_rate()` and `plot_growth_rate()`, work together (at least to our test specifications). Note how this differs from `test_plot_growth_rate()`: that test handed the plotting function data we had already prepared, whereas this one checks that the *output* of one function is accepted and correctly interpreted by the next. It can be written and added to our *`test_snakegrow.py`* file as follows:
 
 \newpage
 
-``` {.python emphasize-lines="16"}
-from pycounts.pycounts import count_words
-from pycounts.plotting import plot_words
+``` {.python emphasize-lines="20"}
 import matplotlib
-from collections import Counter
+import pandas as pd
 import pytest
+from snakegrow.plotting import plot_growth_rate
+from snakegrow.snakegrow import add_growth_rate, growth_rate
 
-def test_count_words():
+
+def test_growth_rate():
     # ... same as before ...
 
-def test_plot_words():
+
+def test_plot_growth_rate():
     # ... same as before ...
 
-def test_plot_words_error():
+
+def test_plot_growth_rate_error():
     # ... same as before ...
+
 
 def test_integration():  <--------
-    """Test count_words() and plot_words() workflow."""
-    counts = count_words("tests/einstein.txt")
-    fig = plot_words(counts)
-    assert isinstance(fig, matplotlib.container.BarContainer), \
-           "Wrong plot type"
-    assert len(fig.datavalues) == 10, \
-           "Incorrect number of bars plotted"
-    assert max(fig.datavalues) == 2, "Highest word count should be 2"
+    """Test add_growth_rate() and plot_growth_rate() workflow."""
+    data = pd.DataFrame(
+        {
+            "sex": ["male", "female", "female"],
+            "body_length_start_mm": [500, 400, 450],
+            "body_length_end_mm": [600, 430, 450],
+            "days_between_captures": [100, 60, 50],
+        }
+    )
+    fig = plot_growth_rate(add_growth_rate(data))
+    axis = fig.axes[0]
+    assert isinstance(fig, matplotlib.figure.Figure), "Wrong plot type"
+    assert axis.get_xlabel() == "Body length at first capture (mm)"
+    assert [t.get_text() for t in axis.get_legend().get_texts()] == ["female", "male"]
 ```
 
 `pytest` should now find and execute four tests:
 
 ```bash
-$ pytest tests/
+$ uv run pytest tests/
 ```
 
 ``` {.md emphasize-lines="3"}
@@ -455,65 +463,82 @@ $ pytest tests/
 ...
 collected 4 items
 
-tests/test_pycounts.py .                                         [100%]
+tests/test_snakegrow.py ....                                     [100%]
 
-========================== 4 passed in 0.39s ==========================
+========================== 4 passed in 0.55s ==========================
 ```
 
-### Regression tests
+### Regression tests {#sec-05-regression-tests}
 
-We've been testing our `pycounts` package on the simple "Einstein quote" fixture, but how does it perform on real data? We added some example real data to our package in **@sec-04-including-data-in-a-package**; a *.txt* file of the novel *Flatland*, by Edwin Abbott[@abbott1884] ([available online](https://www.gutenberg.org/ebooks/97)). However, it would be impossible to count all of the words in that text by hand to come up with an "expected" result.
+We've been testing our `snakegrow` package on a small, three-snake fixture, but how does it perform on real data? We bundled the real gartersnake dataset into our package in **@sec-04-including-data-in-a-package**, and exposed it through `load_sample_gartersnake_data()`. That dataset holds 163 snakes, and it would be tedious and error-prone to work out every growth rate by hand to come up with an "expected" result.
 
 Instead, regression testing\index{tests!regression test} is about testing that your code produces consistent results as opposed to expected results. The idea is to see how our package performs on this data now, and add a test to check that the result stays consistent in the future as we add more functionality to our package.
 
-For example, the most-common words in *Flatland* can be determined as follows:
+For example, the distribution of growth rates across the whole dataset can be summarised as follows:
 
 ```python
->>> from pycounts.datasets import get_flatland
->>> from pycounts.pycounts import count_words
->>> counts = count_words(get_flatland())
->>> counts.most_common(1)
+>>> from snakegrow import add_growth_rate
+>>> from snakegrow.datasets import load_sample_gartersnake_data
+>>> data = add_growth_rate(load_sample_gartersnake_data())
+>>> data["growth_rate_mm_per_day"].describe()
 ```
 
 ```md
-[('the', 2244)]
+count    163.000000
+mean       0.182581
+std        0.185021
+min       -0.196237
+25%        0.062741
+50%        0.130031
+75%        0.236144
+max        1.138614
+Name: growth_rate_mm_per_day, dtype: float64
 ```
 
-Unsurprisingly, the most common word is "the" which occurs 2245 times. An example regression test for our package would, therefore, look as follows:
+These numbers are not "expected" in the sense that we derived them from first principles — they're simply what our package produces today. Pinning a few of them down in a test means that if we later refactor `add_growth_rate()`, swap out a dependency, or change how missing values are handled, and any of these summary statistics moves, a test will tell us. An example regression test for our package would, therefore, look as follows:
 
 \newpage
 
-``` {.python emphasize-lines="3, 20"}
-from pycounts.pycounts import count_words
-from pycounts.plotting import plot_words
-from pycounts.datasets import get_flatland  <--------
+``` {.python emphasize-lines="4, 25"}
 import matplotlib
-from collections import Counter
+import pandas as pd
 import pytest
+from snakegrow.datasets import load_sample_gartersnake_data  <--------
+from snakegrow.plotting import plot_growth_rate
+from snakegrow.snakegrow import add_growth_rate, growth_rate
 
-def test_count_words():
+
+def test_growth_rate():
     # ... same as before ...
 
-def test_plot_words():
+
+def test_plot_growth_rate():
     # ... same as before ...
 
-def test_plot_words_error():
+
+def test_plot_growth_rate_error():
     # ... same as before ...
+
 
 def test_integration():
     # ... same as before ...
 
+
 def test_regression():  <--------
-    """Regression test for Flatland"""
-    top_word = count_words(get_flatland()).most_common(1)
-    assert top_word[0][0] == "the", "Most common word is not 'the'"
-    assert top_word[0][1] == 2244, "'the' count has changed"
+    """Regression test for the bundled gartersnake dataset."""
+    data = add_growth_rate(load_sample_gartersnake_data())
+    rates = data["growth_rate_mm_per_day"]
+    assert len(data) == 163, "Row count has changed"
+    assert rates.mean() == pytest.approx(0.182581, abs=1e-6), "Mean rate changed"
+    assert rates.max() == pytest.approx(1.138614, abs=1e-6), "Max rate changed"
 ```
+
+Note the use of `pytest.approx()` here, for the reason we discussed in **@sec-05-unit-tests**: these are floating-point summaries, and pinning them to an exact binary value would make the test brittle across platforms and dependency versions without making it any stricter in practice.
 
 `pytest` should now find and execute five tests:
 
 ```bash
-$ pytest tests/
+$ uv run pytest tests/
 ```
 
 ``` {.md emphasize-lines="3"}
@@ -521,10 +546,134 @@ $ pytest tests/
 ...
 collected 5 items
 
-tests/test_pycounts.py .                                         [100%]
+tests/test_snakegrow.py .....                                    [100%]
 
-========================== 5 passed in 0.39s ==========================
+========================== 5 passed in 0.57s ==========================
 ```
+
+::: {.callout-warning}
+## Attention
+
+A regression test locks in current behaviour, including current *bugs*. If you later discover that `add_growth_rate()` was mishandling some edge case all along, a regression test will fail when you fix it — and that failure is correct and useful, but it means you must consciously update the pinned values rather than reflexively reverting your fix. Treat a failing regression test as a prompt to ask "did I mean to change this?", not as proof that the new code is wrong.
+:::
+
+### Visual regression tests {#sec-05-visual-regression-tests}
+
+::: {.callout-note}
+## Who this section is for
+
+This section is for packages whose *output is a picture*: plotting libraries, mapping tools, report generators, and anything that renders a user interface. `snakegrow` qualifies, because `plot_growth_rate()` exists to produce a figure. If your package returns numbers, arrays, or data frames, you can safely skip ahead — assert on those values directly, which is faster, clearer, and far less brittle than comparing images.
+:::
+
+Look again at the test we wrote for `plot_growth_rate()` in **@sec-05-unit-tests**. It asserts that we get a `Figure` back, and that the figure contains two scatter series. Both of those would still pass if we accidentally plotted the axes the wrong way round, deleted the legend, coloured every sex identically, or shrank the font to one point. The things a reader of your plot actually cares about are, for the most part, invisible to ordinary assertions.
+
+Visual regression testing\index{tests!visual regression test} closes that gap by treating the rendered image itself as the thing under test. You generate a reference image once (the "baseline"), commit it alongside your tests, and from then on every test run re-renders the figure and compares it, pixel by pixel, against that baseline. It is the same idea as the regression tests of **@sec-05-regression-tests** — pin down current behaviour and get told when it changes — applied to pixels instead of numbers.
+
+For `matplotlib`-based packages, the standard tool is [`pytest-mpl`](https://github.com/matplotlib/pytest-mpl)\index{tests!pytest-mpl}, a `pytest` plugin maintained by the `matplotlib` team. Add it as a development dependency\index{dependency!development dependency}:
+
+```bash
+$ uv add --dev pytest-mpl
+```
+
+A visual regression test looks like an ordinary test with two differences: it is decorated with `@pytest.mark.mpl_image_compare`, and it **returns** the figure rather than asserting on it. Add the following to *`test_snakegrow.py`*:
+
+``` {.python emphasize-lines="1-2"}
+@pytest.mark.mpl_image_compare  <--------
+def test_plot_growth_rate_image():  <--------
+    """Compare the growth rate plot against a stored baseline image."""
+    data = pd.DataFrame(
+        {
+            "sex": ["male", "female", "female"],
+            "body_length_start_mm": [500, 400, 450],
+            "body_length_end_mm": [600, 430, 450],
+            "days_between_captures": [100, 60, 50],
+        }
+    )
+    return plot_growth_rate(add_growth_rate(data))
+```
+
+That is the same three-snake `DataFrame` for the third time now. We'll put a stop to the repetition in **@sec-05-fixtures**.
+
+Before this test can compare anything, we need a baseline image. Generate one with the `--mpl-generate-path` option, pointing at the directory where the baselines should live:
+
+```bash
+$ uv run pytest tests/ --mpl-generate-path=tests/baseline
+```
+
+```md
+========================= test session starts =========================
+...
+collected 6 items
+
+tests/test_snakegrow.py .....s                                   [100%]
+
+==================== 5 passed, 1 skipped in 0.99s =====================
+```
+
+Notice that the image test is reported as **skipped**, not passed: on a generation run `pytest-mpl` saves the figure rather than checking it. You should now have a baseline image on disk:
+
+``` {.md emphasize-lines="4-5"}
+snakegrow
+├── ...rest of package hidden...
+└── tests
+    ├── baseline                             <--------
+    │   └── test_plot_growth_rate_image.png  <--------
+    └── test_snakegrow.py
+```
+
+Open that PNG and look at it. This is the one step you cannot automate: the baseline is now the definition of "correct" for your package, so if it's wrong, every future run will faithfully confirm the wrong thing. Once you're happy with it, commit it to version control alongside your tests.
+
+From now on, pass `--mpl` to compare against the baseline:
+
+```bash
+$ uv run pytest tests/ --mpl
+```
+
+```md
+========================= test session starts =========================
+...
+collected 6 items
+
+tests/test_snakegrow.py ......                                   [100%]
+
+========================== 6 passed in 0.86s ==========================
+```
+
+To see what a caught regression looks like, change a single colour in `plot_growth_rate()` — say, swap `"tab:orange"` for `"tab:green"` — and run the comparison again:
+
+```md
+=============================== FAILURES ==============================
+____________________ test_plot_growth_rate_image ______________________
+Error: Image files did not match.
+  RMS Value: 2.584830614480484
+  Expected:
+    /tmp/.../test_plot_growth_rate_image/baseline.png
+  Actual:
+    /tmp/.../test_plot_growth_rate_image/result.png
+  Difference:
+    /tmp/.../test_plot_growth_rate_image/result-failed-diff.png
+  Tolerance:
+    2
+======================= short test summary info =======================
+FAILED tests/test_snakegrow.py::test_plot_growth_rate_image
+========================= 1 failed, 5 passed in 0.79s =================
+```
+
+`pytest-mpl` writes three images to a temporary directory — the baseline, the new result, and a difference image highlighting the changed pixels — so you can see exactly what moved. The "RMS Value" is the root-mean-square difference between the two images, and "Tolerance" is the largest RMS difference that still counts as a pass (2 by default).
+
+::: {.callout-warning}
+## Attention
+
+Two things about visual regression tests surprise people, and both are worth knowing before you adopt them.
+
+**Without `--mpl`, these tests do not compare anything.** Run `uv run pytest tests/` on its own and `test_plot_growth_rate_image` will pass — but all it did was call the function and check it didn't raise. This is deliberate (it keeps the suite runnable where baselines aren't available), but it means a test suite can appear green while silently skipping every image comparison. Make sure the `--mpl` flag is part of whatever command your CI pipeline actually runs, which we'll set up in **Chapter 8: [Continuous integration and deployment](#sec-08-continuous-integration-and-deployment)**.
+
+**Raising the tolerance to silence noise will also silence real regressions.** Baselines are sensitive to the versions of `matplotlib` and FreeType used to render them, so the same code can produce slightly different pixels on a different machine, and the usual reflex is to pass a larger `tolerance` to the decorator. Be careful how far you go: the colour change shown above produces an RMS difference of about 2.58, so it is caught at the default tolerance of 2 — but setting `tolerance=5` makes that same test pass, with a plot whose colours are plainly wrong. A better answer is to pin your rendering dependencies and regenerate baselines deliberately when you upgrade them.
+:::
+
+Because baselines are version-sensitive, some projects prefer to keep them out of the repository altogether and host them remotely; `pytest-mpl` supports this with the `baseline_dir` argument, which accepts a URL as well as a path. The plugin can also produce an HTML summary of all image comparisons (`--mpl-generate-summary=html`), which is a convenient artifact to publish from CI when a comparison fails.
+
+Finally, this technique is not limited to `matplotlib`. If your package renders a web interface, the equivalent tools are browser-based screenshot comparisons such as [Playwright](https://playwright.dev/python/docs/test-snapshots)'s snapshot testing. The workflow — record a baseline, compare against it, review differences deliberately — is identical, and so are the trade-offs.
 
 ### How many tests should you write
 
@@ -534,125 +683,327 @@ It might be near impossible to write tests for every single use-case of your pac
 
 ## Advanced testing methods
 
-As the complexity and number of tests you write increases, it can be helpful to streamline and organize your tests in a more efficient and accessible manner. `pytest` fixtures and parameterizations are two useful concepts that can help here. As we'll next discuss, `pytest` fixtures can be used to more efficiently define the context for your tests (e.g., the data or directory structure they run in), and parameterizations allow you to run the same test multiple times but with different input and output values.
+As the complexity and number of tests you write increases, it can be helpful to streamline and organize your tests in a more efficient and accessible manner. This section covers four `pytest` features that help: **fixtures**, for defining the context a test runs in (the data, files, or directory structure it needs); **setup and teardown**, for creating that context before a test and cleaning it up afterwards; **mocking**, for standing in for parts of the world your tests shouldn't really touch; and **parametrizations**, for running the same test many times with different inputs and outputs.
 
-### Fixtures
+### Fixtures {#sec-05-fixtures}
 
-Our current *`test_pycounts.py`* file contains the same fixture\index{fixture}\index{tests!fixture} defined multiple times; a `Counter` object of the words in the "Einstein quote". 
+Our current *`test_snakegrow.py`* file contains the same fixture\index{fixture}\index{tests!fixture} defined multiple times; the small, three-snake `DataFrame` we built by hand.
 
-``` {.python emphasize-lines="10-13, 19-22"}
-from pycounts.pycounts import count_words
-from pycounts.plotting import plot_words
-from pycounts.datasets import get_flatland
+``` {.python emphasize-lines="10-17, 23-30"}
 import matplotlib
-from collections import Counter
+import pandas as pd
 import pytest
+from snakegrow.datasets import load_sample_gartersnake_data
+from snakegrow.plotting import plot_growth_rate
+from snakegrow.snakegrow import add_growth_rate, growth_rate
 
-def test_count_words():
-    """Test word counting from a file."""
-    expected = Counter({'insanity': 1, 'is': 1, 'doing': 1, 
-                        'the': 1, 'same': 1, 'thing': 1, 
-                        'over': 2, 'and': 2, 'expecting': 1,
-                        'different': 1, 'results': 1})
-    actual = count_words("tests/einstein.txt")
-    assert actual == expected, "Einstein quote counted incorrectly!"
 
-def test_plot_words():
-    """Test plotting of word counts."""
-    counts = Counter({'insanity': 1, 'is': 1, 'doing': 1, 
-                      'the': 1, 'same': 1, 'thing': 1, 
-                      'over': 2, 'and': 2, 'expecting': 1,
-                      'different': 1, 'results': 1})
-    fig = plot_words(counts)
-    assert isinstance(fig, matplotlib.container.BarContainer), \
-           "Wrong plot type"
-    assert len(fig.datavalues) == 10, "Incorrect number of bars plotted"
+def test_plot_growth_rate():
+    """Test plotting of growth rates."""
+    data = pd.DataFrame(
+        {
+            "sex": ["male", "female", "female"],
+            "body_length_start_mm": [500, 400, 450],
+            "body_length_end_mm": [600, 430, 450],
+            "days_between_captures": [100, 60, 50],
+        }
+    )
+    fig = plot_growth_rate(add_growth_rate(data))
+    assert isinstance(fig, matplotlib.figure.Figure), "Wrong plot type"
+    assert len(fig.axes[0].collections) == 2, "Expected one series per sex"
+
+
+def test_integration():
+    """Test add_growth_rate() and plot_growth_rate() workflow."""
+    data = pd.DataFrame(
+        {
+            "sex": ["male", "female", "female"],
+            "body_length_start_mm": [500, 400, 450],
+            "body_length_end_mm": [600, 430, 450],
+            "days_between_captures": [100, 60, 50],
+        }
+    )
+    fig = plot_growth_rate(add_growth_rate(data))
+    ... rest of test hidden ...
 
 ... rest of file hidden ...
 ```
 
-This is inefficient and violates the "don't repeat yourself" (DRY) principle of software development. Fortunately, there's a solution. In `pytest`, fixtures can be defined as functions that can be reused across your test suite. In our case, we could create a fixture that defines the "Einstein quote" `Counter` object, and makes it available to any test that wants to use it.
+This is inefficient and violates the "don't repeat yourself" (DRY) principle of software development. Fortunately, there's a solution. In `pytest`, fixtures can be defined as functions that can be reused across your test suite. In our case, we can create a fixture that builds the three-snake `DataFrame` and makes it available to any test that wants it.
 
 It's easiest to see the utility of a fixture by example. Fixtures can be created in `pytest` using the `@pytest.fixture` decorator. A decorator in Python is defined using the `@` symbol and immediately precedes a function definition. Decorators add functionality to the function they are "decorating"; understanding them isn't necessary to use them here, but for those interested in learning more, check out this [Primer on Python Decorators](https://realpython.com/primer-on-python-decorators).
 
-In the code below, we define a function called `einstein_counts()` and decorate it with the `@pytest.fixture` decorator. This fixture returns the manually counted words in the Einstein quote as a `Counter` object. To use it in a test, we pass it as an parameter to the test function, just like you would usually specify a function parameter, e.g., `test_count_words(einstein_counts)`. We'll use our new fixture in both the `test_count_words()` and `test_plot_words()` below:
+In the code below, we define a function called `sample_growth_data()` and decorate it with the `@pytest.fixture` decorator. This fixture returns our hand-built growth data as a `DataFrame`. To use it in a test, we pass it as a parameter to the test function, just like you would usually specify a function parameter, e.g., `test_plot_growth_rate(sample_growth_data)`. While we're here, we'll also add a test for `add_growth_rate()` itself — the fixture's numbers were chosen so the expected growth rates (1.0, 0.5 and 0.0 mm per day) are obvious by hand:
 
 \newpage
 
-``` {.python emphasize-lines="8-9, 15, 21"}
-from pycounts.pycounts import count_words
-from pycounts.plotting import plot_words
-from pycounts.datasets import get_flatland
+``` {.python emphasize-lines="9-10, 22, 30, 37"}
 import matplotlib
-from collections import Counter
+import pandas as pd
 import pytest
+from snakegrow.datasets import load_sample_gartersnake_data
+from snakegrow.plotting import plot_growth_rate
+from snakegrow.snakegrow import add_growth_rate, growth_rate
 
-@pytest.fixture         <--------
-def einstein_counts():  <--------
-    return Counter({'insanity': 1, 'is': 1, 'doing': 1, 
-                    'the': 1, 'same': 1, 'thing': 1, 
-                    'over': 2, 'and': 2, 'expecting': 1,
-                    'different': 1, 'results': 1})
 
-def test_count_words(einstein_counts):  <--------
-    """Test word counting from a file."""
-    expected = einstein_counts
-    actual = count_words("tests/einstein.txt")
-    assert actual == expected, "Einstein quote counted incorrectly!"
+@pytest.fixture             <--------
+def sample_growth_data():   <--------
+    """A small, hand-checkable growth dataset."""
+    return pd.DataFrame(
+        {
+            "sex": ["male", "female", "female"],
+            "body_length_start_mm": [500, 400, 450],
+            "body_length_end_mm": [600, 430, 450],
+            "days_between_captures": [100, 60, 50],
+        }
+    )
 
-def test_plot_words(einstein_counts):   <--------
-    """Test plotting of word counts."""
-    fig = plot_words(einstein_counts)
-    assert isinstance(fig, matplotlib.container.BarContainer), \
-           "Wrong plot type"
-    assert len(fig.datavalues) == 10, "Incorrect number of bars plotted"
-        
+
+def test_add_growth_rate(sample_growth_data):  <--------
+    """Test growth rates are added for every row."""
+    actual = add_growth_rate(sample_growth_data)
+    expected = [1.0, 0.5, 0.0]
+    assert "growth_rate_mm_per_day" in actual.columns, "Column not added"
+    assert actual["growth_rate_mm_per_day"].tolist() == expected, "Wrong rates"
+
+
+def test_plot_growth_rate(sample_growth_data):  <--------
+    """Test plotting of growth rates."""
+    fig = plot_growth_rate(add_growth_rate(sample_growth_data))
+    assert isinstance(fig, matplotlib.figure.Figure), "Wrong plot type"
+    assert len(fig.axes[0].collections) == 2, "Expected one series per sex"
+
+
+def test_integration(sample_growth_data):  <--------
+    """Test add_growth_rate() and plot_growth_rate() workflow."""
+    fig = plot_growth_rate(add_growth_rate(sample_growth_data))
+    ... rest of test hidden ...
+
 ... rest of file hidden ...
 ```
 
-We now have a way of defining a fixture once but using it in multiple tests.
+We now have a way of defining a fixture once but using it in multiple tests. Running the suite confirms the new test is picked up, bringing us to seven:
+
+```bash
+$ uv run pytest tests/ --mpl
+```
+
+``` {.md emphasize-lines="3"}
+========================= test session starts =========================
+...
+collected 7 items
+
+tests/test_snakegrow.py .......                                  [100%]
+
+========================== 7 passed in 1.05s ==========================
+```
 
 At this point you might wonder why we used the `@pytest.fixture` decorator at all, why not just define a variable as normal at the top of the script like this:
 
 \newpage
 
 ```python
-from pycounts.pycounts import count_words
-from pycounts.plotting import plot_words
-from pycounts.datasets import get_flatland
 import matplotlib
-from collections import Counter
+import pandas as pd
 import pytest
+from snakegrow.plotting import plot_growth_rate
+from snakegrow.snakegrow import add_growth_rate, growth_rate
 
-einstein_counts = Counter({'insanity': 1, 'is': 1, 'doing': 1, 
-                           'the': 1, 'same': 1, 'thing': 1, 
-                           'over': 2, 'and': 2, 'expecting': 1,
-                           'different': 1, 'results': 1})
+sample_growth_data = pd.DataFrame(
+    {
+        "sex": ["male", "female", "female"],
+        "body_length_start_mm": [500, 400, 450],
+        "body_length_end_mm": [600, 430, 450],
+        "days_between_captures": [100, 60, 50],
+    }
+)
 
-def test_count_words():
-    """Test word counting from a file."""
-    expected = einstein_counts
-    
+
+def test_add_growth_rate():
+    """Test growth rates are added for every row."""
+    actual = add_growth_rate(sample_growth_data)
+
 # ... rest of file hidden ...
 ```
 
-The short answer is that fixtures provide far more functionality and reliability than manually defined variables. For example, each time you use a `pytest` fixture, it triggers the fixture function, meaning that each test gets a fresh copy of the data; you don't have to worry about accidentally mutating or deleting your fixture during a test session. You can also control this behavior; should the fixture be executed once per use, once per test module, or once per test session? This can be helpful if the fixture is large or time-consuming to create. Finally, we've only explored the use of fixtures as data for a test, but fixtures can also be used to set up the environment for a test. For example, the directory structure a test should run in, or the environment variables it should have access to. `pytest` fixtures can help you easily set up these kinds of contexts, as you can read more about in the `pytest` [documentation](https://pytest.readthedocs.io/en/latest/fixture.html).
+The short answer is that fixtures provide far more functionality and reliability than manually defined variables. For example, each time you use a `pytest` fixture, it triggers the fixture function, meaning that each test gets a fresh copy of the data; you don't have to worry about accidentally mutating or deleting your fixture during a test session.
+
+That reliability is not hypothetical for a package like `snakegrow`. A module-level `DataFrame` is a single mutable object shared by every test that touches it, so one test that adds a column or sorts the rows in place can change what a later test sees — and because `pytest` doesn't guarantee you'll always notice, you can end up with a suite that passes or fails depending on the order its tests happen to run in. A fixture rebuilds the `DataFrame` for each test, so that class of bug simply cannot arise.
+
+You can also control this behavior with the fixture's **scope**: should the fixture be executed once per test (the default), once per test module, or once per test session? This is helpful when a fixture is large or time-consuming to create — reading a big file, say, or standing up a database connection:
+
+```python
+@pytest.fixture(scope="session")
+def expensive_data():
+    """Built once and shared by every test in the session."""
+    return load_sample_gartersnake_data()
+```
+
+The trade-off is exactly the one we just described: a longer-lived fixture is shared between tests, so you are responsible for not mutating it. A sensible rule is to widen the scope only when a fixture is genuinely expensive *and* genuinely read-only.
+
+::: {.callout-tip}
+Fixtures defined in a test file are only available to tests in that file. To share fixtures across several test files, move them into a file called *`conftest.py`* in your *`tests/`* directory. `pytest` discovers that file automatically — there's no import needed — and any fixture defined there is available to every test beneath it. For a package with one test file, as `snakegrow` has, keeping fixtures in *`test_snakegrow.py`* is fine; *`conftest.py`* earns its place as soon as you have a second.
+:::
+
+### Setting up and tearing down test resources {#sec-05-setup-and-teardown}
+
+The fixtures we've written so far just hand back a value. But many tests need something to be *built* before they run and *cleaned up* afterwards: a temporary file or directory, a database connection, an environment variable, a configuration file. The code that prepares those resources is called **setup**\index{tests!setup and teardown}, and the code that cleans them up afterwards is called **teardown**.
+
+In `pytest`, you write both inside a single fixture using `yield` in place of `return`. Everything before the `yield` runs before the test; everything after it runs once the test has finished — whether the test passed, failed, or raised:
+
+```python
+@pytest.fixture
+def some_resource():
+    resource = create_resource()   # setup, runs before the test
+    yield resource                 # the test runs here
+    resource.close()               # teardown, runs after the test
+```
+
+So far every `snakegrow` fixture has been an in-memory `DataFrame`, but `load_growth_data()` reads a *file*, and we haven't tested it at all. To do that properly we need a real CSV on disk — which is exactly the kind of resource that needs setting up and tearing down.
+
+`pytest` makes the "temporary file" case easy with a built-in fixture called `tmp_path`, which supplies a fresh, empty directory unique to each test. Add the following fixture and test to *`test_snakegrow.py`*:
+
+``` {.python emphasize-lines="1-2, 6-7"}
+@pytest.fixture                                     <--------
+def growth_csv(tmp_path, sample_growth_data):       <--------
+    """Write the sample data to a temporary CSV and yield its path."""
+    path = tmp_path / "growth.csv"
+    sample_growth_data.to_csv(path, index=False)
+    yield path    # <--- setup above, teardown below
+    path.unlink()
+
+
+def test_load_growth_data(growth_csv):
+    """Test loading growth data from a CSV file."""
+    data = load_growth_data(growth_csv)
+    assert data.shape == (3, 4), "Unexpected shape"
+    assert data["body_length_start_mm"].tolist() == [500, 400, 450]
+```
+
+Two things are worth noticing here. First, fixtures can request other fixtures: `growth_csv` takes both `tmp_path` and our own `sample_growth_data`, so the CSV it writes is guaranteed to hold the same three snakes we test everywhere else. Second, each test gets its own `tmp_path`, so two tests writing *`growth.csv`* can never collide.
+
+Running the suite now gives us eight tests:
+
+```bash
+$ uv run pytest tests/ --mpl
+```
+
+``` {.md emphasize-lines="3"}
+========================= test session starts =========================
+...
+collected 8 items
+
+tests/test_snakegrow.py ........                                 [100%]
+
+========================== 8 passed in 0.76s ==========================
+```
+
+::: {.callout-tip}
+The `path.unlink()` teardown in that fixture is actually redundant: `pytest` removes `tmp_path` directories for you (keeping the last few runs around for debugging). We've written it explicitly because it makes the setup/teardown structure visible, which is the point of the example. In your own code, prefer letting `tmp_path` do the cleaning — the less teardown you write by hand, the less there is to get wrong. Reach for explicit teardown when you create something `pytest` doesn't manage, such as a network connection, a spawned subprocess, or a row in a shared database.
+:::
+
+If a fixture's teardown must run even when the setup itself fails partway through, wrap the `yield` in a `try`/`finally` block. And if you need teardown for something created inside a test rather than a fixture, `pytest`'s `request.addfinalizer()` and the `tmp_path_factory` fixture cover those cases; both are documented in the `pytest` [fixtures documentation](https://docs.pytest.org/en/stable/how-to/fixtures.html).
+
+### Mocking {#sec-05-mocking}
+
+Sometimes the thing standing between you and a good test isn't your code at all — it's the world your code talks to. A function that downloads a file needs the network. One that reads the current time gives a different answer every second. One that writes to a production database really shouldn't, during a test run.
+
+**Mocking**\index{tests!mocking} is the practice of replacing one of those real dependencies with a stand-in object that you control, so your test can run quickly, repeatably, and without side effects. The stand-in ("mock") returns whatever you tell it to, and records how it was called so you can assert on that afterwards.
+
+`pytest` ships with a fixture called `monkeypatch`\index{tests!monkeypatch} that handles the simpler cases: temporarily changing an attribute, a dictionary entry, an environment variable, or the working directory, and undoing the change automatically when the test ends. `snakegrow` has a genuine use for the last of those. `load_growth_data()` accepts a path, and a *relative* path is resolved against whatever directory the process happens to be in — which means its behaviour depends on where you ran `pytest` from. We can pin that down:
+
+```python
+def test_load_growth_data_relative_path(monkeypatch, tmp_path, sample_growth_data):
+    """Test a relative path resolves against the working directory."""
+    sample_growth_data.to_csv(tmp_path / "growth.csv", index=False)
+    monkeypatch.chdir(tmp_path)
+    assert load_growth_data("growth.csv").shape == (3, 4)
+```
+
+`monkeypatch.chdir()` moves into the temporary directory for the duration of this test only; `pytest` restores the original working directory afterwards, so no other test is affected. Doing this by hand with `os.chdir()` would leave the whole session in the wrong directory if the test failed before you changed back.
+
+That brings us to nine tests:
+
+```bash
+$ uv run pytest tests/ --mpl
+```
+
+``` {.md emphasize-lines="3"}
+========================= test session starts =========================
+...
+collected 9 items
+
+tests/test_snakegrow.py .........                                [100%]
+
+========================== 9 passed in 0.78s ==========================
+```
+
+For richer cases — where you need the stand-in to return specific values and want to assert on how it was called — Python's standard library provides `unittest.mock`\index{tests!unittest.mock}. `snakegrow` doesn't reach out to the network, but many data-science packages do, so suppose for a moment that ours had a function like this:
+
+```python
+import io
+
+import pandas as pd
+import requests
+
+
+def fetch_growth_data(url: str) -> pd.DataFrame:
+    """Download growth data from a URL and return it as a DataFrame."""
+    response = requests.get(url, timeout=30)
+    response.raise_for_status()
+    return pd.read_csv(io.StringIO(response.text))
+```
+
+A test for this function shouldn't make a real HTTP request: that would be slow, would fail whenever you're offline or the server is down, and would be testing someone else's web server rather than your code. Instead, we patch `requests.get` *as it is looked up inside our own module* and hand back a canned response:
+
+``` {.python emphasize-lines="6, 9-10, 16"}
+from unittest.mock import patch
+
+from snakegrow.fetch import fetch_growth_data
+
+
+@patch("snakegrow.fetch.requests.get")  <--------
+def test_fetch_growth_data(mock_get):
+    """Test the CSV is parsed without making a real network request."""
+    mock_get.return_value.text = "sex,body_length_start_mm\nmale,500\n"
+    mock_get.return_value.raise_for_status.return_value = None
+
+    data = fetch_growth_data("https://example.com/growth.csv")
+
+    assert data.shape == (1, 2)
+    assert data["body_length_start_mm"].tolist() == [500]
+    mock_get.assert_called_once_with("https://example.com/growth.csv", timeout=30)
+```
+
+The detail that trips most people up is the string passed to `@patch`. It is `"snakegrow.fetch.requests.get"`, not `"requests.get"` — you patch the name *where it is used*, not where it was defined. Patching `requests.get` globally would work here too, but as soon as a module does `from requests import get`, only the module-local name matters.
+
+Note also what the test asserts. It checks the `DataFrame` that came back (the thing we actually care about), and it checks that we called the URL once with the timeout we promised (a behaviour of our function that has no visible return value). It does not assert on every interaction with the mock — that would just restate the implementation.
+
+::: {.callout-warning}
+## Mocking done well
+
+Mocking is the most over-used technique in this chapter, and a test suite built on it can pass while the package is thoroughly broken. A few rules keep it useful:
+
+- **Mock at the boundary, never the thing under test.** Replace the network call, the clock, the filesystem — the edges where your package meets the outside world. The moment you mock `add_growth_rate()` in order to test something that calls it, your test has stopped checking whether your package works.
+- **Prefer a real object when a real one is cheap.** We used a genuine temporary CSV in **@sec-05-setup-and-teardown** rather than mocking `pd.read_csv`, and the test is both simpler and stronger for it. Reach for a mock when the real thing is slow, unreliable, non-deterministic, or has side effects you don't want — not merely because it's unfamiliar.
+- **Assert on outcomes, not on choreography.** A test that asserts a precise sequence of internal calls will break every time you refactor, without ever telling you the package stopped working. Check what the function returned or raised, and assert on calls only where the call *is* the observable behaviour, as with the URL above.
+- **Remember that a mock always agrees with you.** `mock_get.return_value.text` would happily return nonsense that the real `requests` never produces; if the API changes, your mocked test keeps passing. This is why mocked unit tests are worth pairing with a small number of integration tests that exercise the real path, as we discussed in **@sec-05-integration-tests**.
+:::
 
 ### Parameterizations
 
-Parameterizations\index{parameterization}\index{tests!parameterization} can be useful for running a test multiple times using different arguments. For example, recall in **@sec-05-test-that-a-specific-error-is-raised** that we added some code to `pycounts`'s `plot_words()` function that raises a `TypeError` if a user inputs an object other than a `Counter` object to the function. We wrote a test to check that in our *`test_pycounts.py`* file as follows:
+Parameterizations\index{parameterization}\index{tests!parameterization} can be useful for running a test multiple times using different arguments. For example, recall in **@sec-05-test-that-a-specific-error-is-raised** that we added some code to `snakegrow`'s `plot_growth_rate()` function that raises a `TypeError` if a user inputs an object other than a `DataFrame` to the function. We wrote a test to check that in our *`test_snakegrow.py`* file as follows:
 
 \newpage
 
 ```python
 # ... rest of file hidden ...
 
-def test_plot_words_error():
-    """Check TypeError raised when Counter not used."""
+def test_plot_growth_rate_error():
+    """Check TypeError raised when a DataFrame is not used."""
     with pytest.raises(TypeError):
-        list_object = ["Pythons", "are", "non", "venomous"]
-        plot_words(list_object)
-        
+        plot_growth_rate(["not", "a", "dataframe"])
+
 # ... rest of file hidden ...
 ```
 
@@ -660,106 +1011,104 @@ Our test only tests the `TypeError` is raised if a `list` object is passed as an
 
 Parameterizations can be created in `pytest` using the `@pytest.mark.parametrize(argnames, argvalues)` decorator. `argnames` represent the names of test variable(s) you want to use in your test function (you can use any name you want), and `argvalues` is a list of the values those test variable(s) will take.
 
-In the code example below, that we've added to the *`test_pycounts.py`* file, we create a test variable named `obj`, which can take three values; a float (`3.141`), a string (`"test.txt"`), or a list of strings (`["list", "of", "words"]`). With this parameterization, `pytest` will run our test three times, once for each value that we specified we want `obj` to take.
+In the code example below, that we've added to the *`test_snakegrow.py`* file, we create a test variable named `obj`, which can take three values; a float (`3.141`), a string (`"growth.csv"`), or a list of strings (`["list", "of", "snakes"]`). With this parameterization, `pytest` will run our test three times, once for each value that we specified we want `obj` to take.
 
-``` {.python emphasize-lines="3-10, 11, 14"}
+``` {.python emphasize-lines="3-11, 14"}
 # ... rest of file hidden ...
 
 @pytest.mark.parametrize(
     "obj",
     [
         3.141,
-        "test.txt",
-        ["list", "of", "words"]
-    ]
+        "growth.csv",
+        ["list", "of", "snakes"],
+    ],
 )
-def test_plot_words_error(obj):
-    """Check TypeError raised when Counter not used."""
+def test_plot_growth_rate_error(obj):
+    """Check TypeError raised when a DataFrame is not used."""
     with pytest.raises(TypeError):
-        plot_words(obj)
-        
+        plot_growth_rate(obj)
+
 # ... rest of file hidden ...
 ```
 
 We can explicitly show that `pytest` will run our test three times (once for each value we specified) by adding the `--verbose` flag to our `pytest` command:
 
 ```bash
-$ pytest tests/ --verbose
+$ uv run pytest tests/ --mpl --verbose
 ```
 
-``` {.md emphasize-lines="7-9"}
+``` {.md emphasize-lines="6-8"}
 ========================= test session starts =========================
 ...
-collected 7 items                                                       
+collected 11 items
 
-tests/test_pycounts.py::test_count_words PASSED                  [ 14%]
-tests/test_pycounts.py::test_plot_words PASSED                   [ 28%]
-tests/test_pycounts.py::test_plot_words_error[3.141] PASSED      [ 42%]
-tests/test_pycounts.py::test_plot_words_error[test.txt] PASSED   [ 57%]
-tests/test_pycounts.py::test_plot_words_error[obj2] PASSED       [ 71%]
-tests/test_pycounts.py::test_integration PASSED                  [ 85%]
-tests/test_pycounts.py::test_regression PASSED                   [100%]
-
-======================== 7 passed in 0.52s ============================
+tests/test_snakegrow.py::test_growth_rate PASSED                 [  9%]
+tests/test_snakegrow.py::test_add_growth_rate PASSED             [ 18%]
+tests/test_snakegrow.py::test_plot_growth_rate PASSED            [ 27%]
+tests/test_snakegrow.py::test_plot_growth_rate_error[3.141] PASSED
+tests/test_snakegrow.py::test_plot_growth_rate_error[growth.csv] PASSED
+tests/test_snakegrow.py::test_plot_growth_rate_error[obj2] PASSED
+tests/test_snakegrow.py::test_integration PASSED                 [ 63%]
+tests/test_snakegrow.py::test_regression PASSED                  [ 72%]
+tests/test_snakegrow.py::test_plot_growth_rate_image PASSED      [ 81%]
+tests/test_snakegrow.py::test_load_growth_data PASSED            [ 90%]
+tests/test_snakegrow.py::test_load_growth_data_relative_path PASSED
+======================== 11 passed in 0.81s ===========================
 ```
 
-Sometimes you'll want to run a test on a function, where the output depends on the input. As an example, consider the function `is_even()` below:
+::: {.callout-note}
+`pytest` builds an identifier for each parameterized run from the value itself, which is why we see `test_plot_growth_rate_error[3.141]` and `[growth.csv]`. The list value can't be rendered that way, so `pytest` falls back to the argument name and position: `[obj2]`. If you want readable names for awkward values, pass `ids=["float", "string", "list"]` to `parametrize()`.
+:::
 
-```python
-def is_even(n):
-    """Check if n is even."""
-    if n % 2 == 0:
-        return True
-    else:
-        return False
-```
-
-To parameterize this test with different input/output pairs, we use the same syntax as before with `@pytest.mark.parametrize()` except we comma-separate the test arguments in a string (`"n, result"`) and group the pairs of values we want those arguments to take in a tuple (e.g., `(2, True)`, `(3, False)`, etc.). In the example test that follows, we'll purposefully add a wrong input/output pair (`(4, False)`) to show what the output of `pytest` looks like in the case of a failed parameterization:
+Sometimes you'll want to run a test on a function where the output depends on the input — and `growth_rate()` is a natural candidate, since it's pure arithmetic over three arguments. To parameterize a test with different input/output pairs, we use the same syntax as before with `@pytest.mark.parametrize()` except we comma-separate the test arguments in a string (`"start_mm, end_mm, days, expected"`) and group the values those arguments take in tuples. In the example test that follows, we'll purposefully add a wrong input/output pair (a snake that *shrank* from 500 mm to 400 mm, which should give -1.0, not 1.0) to show what the output of `pytest` looks like in the case of a failed parameterization:
 
 \newpage
 
 ```python
 @pytest.mark.parametrize(
-    "n, result",
+    "start_mm, end_mm, days, expected",
     [
-        (2, True),
-        (3, False),
-        (4, False)  # this last pair is purposefully wrong so we can
-                    # show an example of the pytest error message
-    ]
+        (500, 600, 100, 1.0),
+        (400, 430, 60, 0.5),
+        (500, 400, 100, 1.0),  # this last case is purposefully wrong so we
+                               # can show an example of the pytest message
+    ],
 )
-def test_is_even(n, result):
-    assert is_even(n) == result
+def test_growth_rate_values(start_mm, end_mm, days, expected):
+    assert growth_rate(start_mm, end_mm, days) == expected
 ```
 
-The above test would run successfully for the first two parameterized input/output pairs but would fail for the last one with the following helpful error message that points out exactly which parameterization failed:
+The above test would run successfully for the first two parameterized input/output pairs but would fail for the last one with the following helpful error message that points out exactly which parameterization failed, and what the function actually returned:
 
-```xml
----
-emphasize-lines: 4, 19
----
-============================== FAILURES ===============================
-________________________ testis_even[4-False] _________________________
+``` {.md emphasize-lines="2, 16-17"}
+=============================== FAILURES ==============================
+__________________ test_growth_rate_values[500-400-100-1.0] ___________
 
-n = 4, result = False
+start_mm = 500, end_mm = 400, days = 100, expected = 1.0
 
     @pytest.mark.parametrize(
-        "n, result",
+        "start_mm, end_mm, days, expected",
         [
-            (2, True),
-            (3, False),
-            (4, False)
-        ]
+            (500, 600, 100, 1.0),
+            (400, 430, 60, 0.5),
+            (500, 400, 100, 1.0),
+        ],
     )
-    def testis_even(n, result):
->       assert is_even(n) == result
+    def test_growth_rate_values(start_mm, end_mm, days, expected):
+>       assert growth_rate(start_mm, end_mm, days) == expected
+E       assert -1.0 == 1.0
+E        +  where -1.0 = growth_rate(500, 400, 100)
 
-tests/test_example.py:13: AssertionError
+tests/test_snakegrow.py:16: AssertionError
 ======================= short test summary info =======================
-FAILED tests/test_example.py:testis_even[4-False]: assert True == False
+FAILED tests/test_snakegrow.py::test_growth_rate_values[500-400-100-1.0]
+========================= 1 failed, 2 passed in 0.98s =================
 ```
 
-You can read more about parameterizations in the `pytest` [documentation](https://docs.pytest.org/en/6.2.x/parametrize.html).
+The failing case is named in full (`[500-400-100-1.0]`), so you can tell at a glance which combination of arguments broke, and `pytest`'s assertion rewriting shows both the comparison that failed (`-1.0 == 1.0`) and where the left-hand value came from. Note that this example assumes you've added `test_growth_rate_values()` to your test file; if you're following along, you can either leave the wrong pair in to see this output for yourself, or correct it to `(500, 400, 100, -1.0)` so the whole suite passes.
+
+You can read more about parameterizations in the `pytest` [documentation](https://docs.pytest.org/en/stable/how-to/parametrize.html).
 
 ## Code coverage {#sec-05-code-coverage}
 
@@ -835,60 +1184,66 @@ When using branch coverage, we would get 50% coverage regardless of whether we r
 
 ### Calculating coverage {#sec-05-calculating-coverage}
 
-We can calculate code coverage with `pytest`\index{tests!pytest} using the extension `pytest-cov`\index{tests!pytest-cov}. For a `poetry`-managed package, `pytest-cov` can be installed as a development dependency\index{dependency!development dependency} with the following command:
+We can calculate code coverage with `pytest`\index{tests!pytest} using the extension `pytest-cov`\index{tests!pytest-cov}. We added it as a development dependency\index{dependency!development dependency} of `snakegrow` back in **@sec-03-code-coverage**; if you're joining at this chapter, add it now:
 
 ```bash
-$ poetry add --group dev pytest-cov
+$ uv add --dev pytest-cov
 ```
 
 ::: {.callout-tip}
 `pytest-cov` is an implementation of the `coverage` package. It can sometimes be helpful to visit the latter's [documentation](https://coverage.readthedocs.io/en/latest/) if you're looking for more information about how `pytest-cov` calculates coverage.
 :::
 
-Code coverage can be calculated using the `pytest` command with the argument `--cov=<pkg-name>` specified. For example, the following command determines the coverage our tests have of our `pycounts` package:
+Code coverage can be calculated using the `pytest` command with the argument `--cov=<pkg-name>` specified. For example, the following command determines the coverage our tests have of our `snakegrow` package:
 
 ```bash
-$ pytest tests/ --cov=pycounts
+$ uv run pytest tests/ --cov=snakegrow
 ```
 
-```xml
+```md
 ========================= test session starts =========================
+...
+=========================== tests coverage ============================
 
-Name                            Stmts   Miss  Cover
----------------------------------------------------
-src/pycounts/__init__.py            2      0   100%
-src/pycounts/data/__init__.py       0      0   100%
-src/pycounts/datasets.py            5      0   100%
-src/pycounts/plotting.py           12      0   100%
-src/pycounts/pycounts.py           16      0   100%
----------------------------------------------------
-TOTAL                              35      0   100%
+Name                         Stmts   Miss  Cover
+------------------------------------------------
+src/snakegrow/__init__.py        5      0   100%
+src/snakegrow/datasets.py        5      0   100%
+src/snakegrow/plotting.py       13      0   100%
+src/snakegrow/snakegrow.py       9      0   100%
+------------------------------------------------
+TOTAL                           32      0   100%
 
-========================== 7 passed in 0.46s ==========================
+========================= 11 passed in 1.93s ==========================
 ```
 
-The output summarizes the coverage of the individual modules in our `pycounts` package. By default, `pytest-cov` calculates coverage as line coverage. `Stmts` is how many lines are in a module, `Miss` is how many lines were not executed by tests, and `Cover` is the percentage of lines executed by your tests. After having made our way through this chapter, we've written enough tests to obtain 100 percent line coverage for our `pycounts` modules! But note that 100 percent coverage doesn't guarantee our code is perfect, only that it passes the specific tests we wrote!
+The output summarizes the coverage of the individual modules in our `snakegrow` package. By default, `pytest-cov` calculates coverage as line coverage. `Stmts` is how many lines are in a module, `Miss` is how many lines were not executed by tests, and `Cover` is the percentage of lines executed by your tests. After having made our way through this chapter, we've written enough tests to obtain 100 percent line coverage for our `snakegrow` modules! But note that 100 percent coverage doesn't guarantee our code is perfect, only that it passes the specific tests we wrote!
+
+::: {.callout-note}
+There's no row for *`src/snakegrow/data/`* in that table. That directory holds our bundled CSV and, as we saw in **@sec-04-including-data-in-a-package**, it deliberately has no *`__init__.py`* — so there's no Python code in it for `coverage` to measure.
+:::
 
 If we want to calculate branch coverage with `pytest`, we can specify the argument `--cov-branch`:
 
 ```bash
-$ pytest --cov=pycounts --cov-branch
+$ uv run pytest tests/ --cov=snakegrow --cov-branch
 ```
 
-```xml
+```md
 ========================= test session starts =========================
+...
+=========================== tests coverage ============================
 
-Name                            Stmts   Miss Branch BrPart  Cover
------------------------------------------------------------------
-src/pycounts/__init__.py            2      0      0      0   100%
-src/pycounts/data/__init__.py       0      0      0      0   100%
-src/pycounts/datasets.py            5      0      0      0   100%
-src/pycounts/plotting.py           12      0      2      0   100%
-src/pycounts/pycounts.py           16      0      2      0   100%
------------------------------------------------------------------
-TOTAL                              35      0      4      0   100%
+Name                         Stmts   Miss Branch BrPart  Cover
+--------------------------------------------------------------
+src/snakegrow/__init__.py        5      0      0      0   100%
+src/snakegrow/datasets.py        5      0      0      0   100%
+src/snakegrow/plotting.py       13      0      4      0   100%
+src/snakegrow/snakegrow.py       9      0      0      0   100%
+--------------------------------------------------------------
+TOTAL                           32      0      4      0   100%
 
-========================== 5 passed in 0.46s ==========================
+========================= 11 passed in 1.83s ==========================
 ```
 
 In this output `Branch` is the number of branches in the module, and `BrPart` is the number of branches executed by tests. "Branch coverage" in `pytest-cov` is actually calculated using a mix of branch and line coverage, which can be useful to get the best of both metrics:
@@ -902,7 +1257,7 @@ $$
 As we've seen, `pytest --cov` provides a helpful high-level summary of our test coverage at the command line. But if we want to see a more detailed output we can generate a useful HTML report\index{code coverage!coverage report} using the argument `--cov-report html` as follows:
 
 ```bash
-$ pytest --cov=pycounts --cov-report html
+$ uv run pytest tests/ --cov=snakegrow --cov-report html
 ```
 
 The report will be available at *`htmlcov/index.html`* (relative to your working directory) and will look like @fig-05-test-report-1.
@@ -913,14 +1268,188 @@ We can click on elements of the report, like the *`datasets.py`* module, to see 
 
 ![Detailed view of the datasets module in the HTML report.](images/05-test-report-2.png){#fig-05-test-report-2 width="100%" fig-alt="Detailed view of the datasets module in the HTML report."}
 
-## Version control {#sec-05-version-control}
-
-Throughout this chapter, we added a significant number of tests to our *`test_pycounts.py`* file, and made a small change to our `pycounts.plotting.plot_words()` function in **@sec-05-test-that-a-specific-error-is-raised** to have it check that users pass a `Counter` object as an input argument. These changes will form part of a new release of our package that we'll develop in **Chapter 7: [Releasing and versioning](#sec-07-releasing-and-versioning)**. So, if you're following along building the `pycounts` package yourself and using version control\index{version control}, commit these changes to your local and remote repositories using the commands below. If you're not building the `pycounts` package or not using version control, you can skip to the next chapter.
+Like the *`.coverage`* data file we added to *`.gitignore`* in **@sec-03-code-coverage**, the *`htmlcov/`* directory is regenerated on every run and shouldn't be committed:
 
 ```bash
-$ git add tests/test_pycounts.py
+$ echo "htmlcov/" >> .gitignore
+```
+
+## Checking code style and formatting {#sec-05-code-style-and-formatting}
+
+Tests answer the question "does my code do the right thing?". There is a second question worth asking automatically: "is my code written the way we agreed to write it?". Catching unused imports, undeclared variables, inconsistent quoting and mutable default arguments doesn't require running your package at all — it only requires reading it. Tools that do this reading fall into two groups, which we introduced briefly in **@sec-03-code-style-and-formatting**:
+
+- **Linting**\index{linting} analyses your code for likely errors, bad practices, and style violations, and reports them without changing any files. Think of a linter as an automated code reviewer.
+- **Formatting**\index{formatting} rewrites your code to follow a consistent style — indentation, quote characters, line lengths, where line breaks go. A formatter changes files in place, and ends arguments about style by removing the choice.
+
+Historically, a Python project wanting all of this installed several tools: `flake8` for linting, `black` for formatting, `isort` for sorting imports, and often plugins on top. [`Ruff`](https://docs.astral.sh/ruff/)\index{Ruff} replaces that whole stack with one tool. It reimplements the rules of those projects (and many more) in Rust, runs them orders of magnitude faster, and is configured in a single place in your *`pyproject.toml`*. It's the tool we use throughout this book, and we added it as a development dependency\index{dependency!development dependency} in **@sec-03-code-style-and-formatting**. If you're joining at this chapter:
+
+```bash
+$ uv add --dev ruff
+```
+
+### Linting with `ruff check` {#sec-05-linting-with-ruff}
+
+The `ruff check` command runs the linter and reports what it finds. To see it do some real work, save the following module — which has a few problems typical of code written in a hurry — as *`messy.py`* in your package's root directory:
+
+```python
+import sys
+import pandas as pd
+from collections import Counter
+
+
+def summarise(data, columns = ["sex", "site"]):
+    result = {}
+    for col in columns:
+        result[col] = data[col].value_counts()
+    return result
+```
+
+This file is just a scratch pad for the next few commands; it isn't part of `snakegrow`, and we'll delete it at the end of the section. Running the linter over it reports five problems:
+
+```bash
+$ uv run ruff check messy.py
+```
+
+```md
+I001 [*] Import block is un-sorted or un-formatted
+F401 [*] `sys` imported but unused
+F401 [*] `pandas` imported but unused
+F401 [*] `collections.Counter` imported but unused
+B006 Do not use mutable data structures for parameter defaults
+Found 5 errors.
+[*] 4 fixable with `--fix` (1 unsafe fix available with `--fix --unsafe-fixes`).
+```
+
+Each finding has a rule code identifying the family it comes from — `I` for import sorting (the job `isort` used to do), `F` for Pyflakes checks, `B` for `flake8-bugbear` — and `ruff` prints the offending lines and a suggested fix, which we've trimmed here for space. The `[*]` marks findings `ruff` can fix for you:
+
+```bash
+$ uv run ruff check --fix messy.py
+```
+
+```md
+Found 4 errors (3 fixed, 1 remaining).
+1 unsafe fix available with `--fix --unsafe-fixes`.
+```
+
+The three unused imports are gone. What remains is `B006`, and the reason it remains is the interesting part. That rule flags a genuine bug: a mutable default argument is created *once*, when the function is defined, and shared by every call that doesn't pass the argument — so if `summarise()` ever modified `columns`, the change would leak into later calls. `ruff` knows how to rewrite it, but classifies the rewrite as an **unsafe fix**, because changing a function's default can change the behaviour of code that depends on it. Unsafe fixes are only applied if you explicitly ask with `--unsafe-fixes`. This distinction is worth internalising: `ruff` will do the tedious work for you, and stops short of the decisions that deserve a human.
+
+### Formatting with `ruff format`
+
+Where the linter reports problems, the formatter simply rewrites your code into a canonical style. Note that `B006` above was a *linting* concern; the inconsistent spacing around `columns = [...]` is a *formatting* one.
+
+Before letting the formatter loose on a file, you can preview its changes with `ruff format --diff`, which prints what it would do and leaves the file alone:
+
+```bash
+$ uv run ruff format --diff messy.py
+```
+
+```md
+--- messy.py
++++ messy.py
+@@ -3,7 +3,7 @@
+ from collections import Counter
+
+
+-def summarise(data, columns = ["sex", "site"]):
++def summarise(data, columns=["sex", "site"]):
+     result = {}
+     for col in columns:
+         result[col] = data[col].value_counts()
+
+1 file would be reformatted
+```
+
+Dropping the `--diff` applies the change:
+
+```bash
+$ uv run ruff format messy.py
+```
+
+```md
+1 file reformatted
+```
+
+```python
+def summarise(data, columns=["sex", "site"]):
+```
+
+In day-to-day development you'd typically run both tools over your whole package:
+
+```bash
+$ uv run ruff check --fix src/ tests/
+$ uv run ruff format src/ tests/
+```
+
+```md
+All checks passed!
+5 files already formatted
+```
+
+`ruff format --diff` has a quieter sibling, `ruff format --check`, which reports only *which* files would change rather than how. Both leave your files untouched and exit with a non-zero status if anything is out of line — which is exactly what you want in CI, where a job should *fail* on unformatted code rather than silently rewriting it. We'll wire these commands into a GitHub Actions workflow in **Chapter 8: [Continuous integration and deployment](#sec-08-continuous-integration-and-deployment)**, so that every pull request is linted and format-checked automatically.
+
+We're done with the scratch file, so delete it before moving on:
+
+```bash
+$ rm messy.py
+```
+
+### Configuring `ruff` {#sec-05-configuring-ruff}
+
+By default `ruff` enables a small, uncontroversial set of rules. You choose which rule families to enable under a `[tool.ruff.lint]` table in *`pyproject.toml`*\index{pyproject.toml} — the same file that already holds your package's metadata and dependencies, so there's no extra config file to manage. Add the following to the bottom of `snakegrow`'s *`pyproject.toml`*:
+
+```toml
+[tool.ruff]
+line-length = 88
+
+[tool.ruff.lint]
+select = [
+    "E",   # pycodestyle errors
+    "F",   # Pyflakes
+    "I",   # isort
+    "UP",  # pyupgrade
+    "B",   # flake8-bugbear
+]
+```
+
+Those five families are a good starting point for most packages: `E` and `F` cover what `flake8` checked, `I` replaces `isort`, `B` catches likely bugs such as the mutable default above, and `UP` rewrites outdated syntax as your minimum supported Python version rises. `ruff` supports [many more rule families](https://docs.astral.sh/ruff/rules/), and the honest advice is to turn them on a few at a time rather than all at once, fixing what each surfaces before adding the next.
+
+With that configuration in place, our package is clean:
+
+```bash
+$ uv run ruff check src/ tests/
+```
+
+```md
+All checks passed!
+```
+
+Different parts of a package often warrant different rules. If you enable the `D` (`pydocstyle`) family to require docstrings on all public functions, for instance, you probably don't want that applied to your test functions. The `per-file-ignores` setting handles this:
+
+```toml
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["D103"]
+```
+
+::: {.callout-tip}
+`ruff` is fast enough to run on every save. Astral publish a [`ruff` extension](https://marketplace.visualstudio.com/items?itemName=charliermarsh.ruff) for VS Code and Positron that lints as you type and can format on save, using the configuration in your *`pyproject.toml`* so that your editor, your terminal, and your CI pipeline all agree. Many developers also run these checks automatically before each commit using [pre-commit](https://pre-commit.com), which `ruff` supports via an official hook.
+:::
+
+A final note on what linting is *not*. `ruff` reads your code without running it, so it can tell you that a variable is undefined or an import is unused, but it cannot tell you that `growth_rate()` divides by the wrong number. Style checks and tests answer different questions, and a package wants both.
+
+## Version control {#sec-05-version-control}
+
+Throughout this chapter, we added a significant number of tests to our *`test_snakegrow.py`* file, added a baseline image for our visual regression test, added `pytest-mpl` as a development dependency, configured `ruff` in our *`pyproject.toml`*, and made a small change to our `snakegrow.plotting.plot_growth_rate()` function in **@sec-05-test-that-a-specific-error-is-raised** to have it check that users pass a `DataFrame` as an input argument. These changes will form part of a new release of our package that we'll develop in **Chapter 7: [Releasing and versioning](#sec-07-releasing-and-versioning)**. So, if you're following along building the `snakegrow` package yourself and using version control\index{version control}, commit these changes to your local and remote repositories using the commands below. If you're not building the `snakegrow` package or not using version control, you can skip to the next chapter.
+
+```bash
+$ git add tests/test_snakegrow.py tests/baseline
 $ git commit -m "test: add additional tests for all modules"
-$ git add src/pycounts/plotting.py
-$ git commit -m "fix: check input type to plot_words function"
+$ git add src/snakegrow/plotting.py
+$ git commit -m "fix: check input type to plot_growth_rate function"
+$ git add pyproject.toml uv.lock .gitignore
+$ git commit -m "build: add pytest-mpl dev dependency and ruff configuration"
 $ git push
 ```
+
+::: {.callout-note}
+That first command commits the baseline PNG alongside the tests. Binary files in a repository are worth being deliberate about, but a baseline image is the test's expected output — without it, the visual regression test of **@sec-05-visual-regression-tests** has nothing to compare against on anyone else's machine or in CI.
+:::
