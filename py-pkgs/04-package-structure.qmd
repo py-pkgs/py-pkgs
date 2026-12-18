@@ -8,7 +8,7 @@ We begin with a discussion of how modules and packages are represented in Python
 
 We'll begin this chapter by exploring some of the lower-level implementation details related to what packages are, how they're structured, and how they're used in Python.
 
-All data in a Python program are represented by objects or by relations between objects. For example, integers and functions are kinds of Python objects. We can find the type of a Python object using the `type()` function. For example, the code below, run in a Python interpreter, creates an integer object and a function object mapped to the names `a` and `hello_world`, respectively:
+All data in a Python program are represented by objects or by relations between objects. For example, integers and functions are two different types of Python objects. We can find the type of a Python object using the `type()` function. For example, running the code below in a Python interpreter creates an integer object and a function object mapped to the names `a` and `hello_world`, respectively:
 
 ```python
 >>> a = 1
@@ -42,7 +42,7 @@ def hello_world_squamish():
     print("I chen tl'iḵ!")
 ```
 
-We can import that module using the `import` statement and can use the `type()` function to verify that we created a module object, which has been mapped to the name "greetings" (the name of the file):
+We can import that module using the `import` statement. When you import a module, Python runs the file's code from top to bottom, and every name it defines becomes an attribute of the module object. We can use the `type()` function to verify that we created a module object, which has been mapped to the name "greetings" (the name of the file):
 
 ```python
 >>> import greetings
@@ -52,6 +52,8 @@ We can import that module using the `import` statement and can use the `type()` 
 ```md
 <class 'module'>
 ```
+
+One consequence of this top-to-bottom execution is that Python only runs a module's code once per process: the first time it's imported, Python caches the resulting module object in `sys.modules`\index{sys.modules}. If you (or another part of your program) import `greetings` again later, Python reuses that cached module object rather than re-running the file. This caching is unrelated to editable installs, which we'll come back to shortly — it happens the same way whether a package is installed editably or not, which is why editing a package's source file won't take effect in a Python process that's already running; you'd need to restart it to pick up the change.
 
 We call the module object an "organizational unit of code" because the content of the module (in this case, the two "hello world" functions) can be accessed via the module name and "dot notation". For example:
 
@@ -154,9 +156,9 @@ Note that despite importing our `snakegrow` package (which contains two modules)
 <class 'function'>
 ```
 
-While we get a module object regardless of whether we import a single module (a single *.py* file) or a package (a directory containing one or more *.py* files), one technical difference between a module and a package in Python is that packages are imported as module objects that have a `__path__` attribute.
+While we get a module object regardless of whether we import a single module (a single *.py* file) or a package (a directory containing one or more *.py* files), one technical difference between a module and a package in Python is that packages are imported as module objects that have a `__path__` attribute: a list of directories Python searches to find *that package's own* modules and subpackages. It's easy to confuse `__path__` with a very similarly-named attribute, `sys.path`\index{sys.path}, so before we look at `__path__` more closely, let's look at `sys.path` first.
 
-When importing a package or module, Python searches for it in the default list of directories defined in `sys.path`:
+When importing a package or module, Python searches for it in the default list of directories defined in `sys.path`, in order, stopping at the first match it finds:
 
 ```python
 >>> import sys
@@ -168,14 +170,21 @@ When importing a package or module, Python searches for it in the default list o
  '.../python3.12.zip',
  '.../python3.12',
  '.../python3.12/lib-dynload',
- '.../snakegrow/.venv/lib/python3.12/site-packages']
+ '.../snakegrow/.venv/lib/python3.12/site-packages',
+ '.../snakegrow/src']
 ```
 
 ::: {.callout-note}
-The list of directories shown by `sys.path` will change depending on how you installed Python and whether or not you're in a virtual environment. The empty string at the start of the list represents the current directory. We've omitted the machine-specific prefix of each path above (`...`) since it will differ depending on where `uv` installed Python and your project on your own computer — but the *shape* of the list, ending in your project's *`.venv/lib/python3.12/site-packages`*, is what you should expect to see.
+The list of directories shown by `sys.path` will change depending on how you installed Python and whether or not you're in a virtual environment. The empty string at the start of the list represents the current directory. We've omitted the machine-specific prefix of each path above (`...`) since it will differ depending on where `uv` installed Python and your project on your own computer — but the *shape* of the list is what you should expect to see. The final entry, ending in your project's *`src`* directory, is there because `uv` installs locally-developed packages in "editable" mode\index{editable install} by default (we discussed this in **@sec-03-installing-your-package**): an editable install adds your project's *`src`* directory straight to `sys.path`, so Python finds your package's code there directly, rather than a separately-built copy in *`site-packages`*.
 :::
 
-But when importing something from a package, Python uses the `__path__` attribute of the package to look for that something, rather than the paths in `sys.path`. For example, let's check the `__path__` attribute of the `snakegrow` object:
+This search order matters in practice, because Python stops at the first match. For example, it's why:
+
+- editing your package's code and not seeing the change take effect can happen if an older, non-editable copy of the package is sitting earlier in `sys.path` than your project's *`src`* directory;
+- a package can import fine from your project's root directory but fail to import elsewhere, if it was only ever being found via the empty-string current-directory entry rather than through a proper install; and
+- a script of your own named *`random.py`* can "shadow" Python's built-in `random` module and break `import random`, since the current directory (`''`) is searched before the standard library.
+
+But when importing something *from* a package — rather than the package itself — Python doesn't search `sys.path` again. Instead, it uses that package's own `__path__` attribute. For example, let's check the `__path__` attribute of the `snakegrow` object:
 
 ```python
 >>> snakegrow.__path__
@@ -186,12 +195,12 @@ But when importing something from a package, Python uses the `__path__` attribut
 ```
 
 ::: {.callout-note}
-In **@sec-03-installing-your-package** we discussed how `uv` installs locally-developed packages in "editable" mode\index{editable install} by default, meaning that it installs a link to your package's code on your computer, and that's what we see in the output above — the path points straight at our project's *`src/snakegrow`* directory. If you instead install `snakegrow` (or any other package) non-editably, say from one of the distributions we built in **@sec-03-building-your-package**, and check its `__path__` attribute, you would see a path including your environment's *`site-packages/`* directory instead, e.g.: `['.../snakegrow/.venv/lib/python3.12/site-packages/snakegrow']`.
+`__path__` and `sys.path` share a name but do different jobs: `sys.path` is one module-wide list Python searches to find a top-level module or package in the first place, while `__path__` belongs to a single package and is used afterward, to find *that* package's own submodules. The path above points straight at our project's *`src/snakegrow`* directory because, as we just saw, `uv` installs `snakegrow` in editable mode by default. If you instead install `snakegrow` (or any other package) non-editably, say from one of the distributions we built in **@sec-03-building-your-package**, and check its `__path__` attribute, you would see a path including your environment's *`site-packages/`* directory instead, e.g.: `['.../snakegrow/.venv/lib/python3.12/site-packages/snakegrow']`.
 
 We'll talk more about package installation in **@sec-04-package-distribution-and-installation**.
 :::
 
-What this all means is that when you type `import snakegrow.plotting`, Python first searches for a module or package called `snakegrow` in the list of search paths defined by `sys.path`. If `snakegrow` is a package, it then searches for a `plotting` module or subpackage using `snakegrow.__path__` as the search path (rather than `sys.path`). At this point, we're straying into the nuances of Python's import system and digressing from the scope of this book, but interested readers can read more about Python's import system in the Python [documentation](https://docs.python.org/3/reference/import.html).
+What this all means is that when you type `import snakegrow.plotting`, Python first searches `sys.path` for a module or package called `snakegrow`. If `snakegrow` is a package, it then searches for a `plotting` module or subpackage using `snakegrow.__path__` instead of `sys.path`. At this point, we're straying into the nuances of Python's import system and digressing from the scope of this book, but interested readers can read more about Python's import system in the Python [documentation](https://docs.python.org/3/reference/import.html).
 
 Ultimately, the important takeaway message from this section is that packages are a collection of Python modules. They help us better organize and access our code, as well as distribute it to others, as we'll discuss in **@sec-04-package-distribution-and-installation**.
 
