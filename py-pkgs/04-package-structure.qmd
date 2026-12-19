@@ -223,7 +223,7 @@ pkg
 
 The *`__init__.py`* tells Python to treat a directory as a package (or subpackage). It is common for *`__init__.py`* files to be empty, but they can also contain helpful initialization code to run when your package is imported, as we'll discuss in **@sec-04-the-init-file**.
 
-The above structure satisfies the criteria for a Python package, and you would be able to `import`\index{import} content from this package on your local computer if it was in the current working directory (or if its path had been manually added to `sys.path`). But this package lacks the content required to make it installable\index{installable Python package}. The distinction matters: being *importable* just means Python can find and load the code from wherever it happens to sit (your current directory, or somewhere you've manually added to `sys.path`); being *installable* means the package can be built into a standard distribution and installed — with `pip` or `uv`, say — into any environment, from any location, the same way as a package from PyPI.
+The above structure satisfies the criteria for a Python package, and you would be able to `import`\index{import} content from this package on your local computer if it was in the current working directory (or if its path had been manually added to `sys.path`). But this package lacks the content required to make it installable\index{installable Python package}. The distinction matters: being *importable* just means Python can find and load the code from wherever it happens to sit (your current directory, or somewhere you've manually added to `sys.path`); being *installable* means the package can be built into a standard distribution and installed — with `pip` or `uv`, say — into any environment, from any location, the same way as a package from PyPI. Without that, reusing your code in another project means literally copying the package directory across — a brittle, error-prone habit that silently forks your code the moment you edit one copy and forget the other — and sharing it with a collaborator, or with the wider open-source community, means asking them to do the same copy-paste by hand.
 
 To create an installable package, we need a tool capable of installing and building packages. In this book we use `uv`\index{uv}, but other common tools include `hatch`, `pdm`, and `flit`; we compare backends like `hatchling`, `setuptools`, and `uv_build` in **@sec-04-packaging-tools**. Regardless of the tool you use, it will rely on a configuration file that defines the metadata and installation instructions for your package — for a `uv`-managed project, that file is the *`pyproject.toml`*\index{pyproject.toml}, as we saw in **@sec-03-installing-your-package**. It's also good practice to include a README in your package's root directory to provide high-level information about the package, and to put the Python code of your package in a *`src/`* directory (we'll discuss why this is in **@sec-04-the-source-layout**). Thus, the structure for an *installable* package looks more like this:
 
@@ -240,7 +240,7 @@ pkg
 └── pyproject.toml
 ```
 
-The above structure is suitable for a simple package, or one intended solely for personal use. But most packages include many more bells and whistles than this, such as detailed documentation\index{documentation}, tests\index{tests}, and more, as we saw in **Chapter 3: [The Whole Game: How to Package a Python](#sec-03-how-to-package-a-python)**. The `snakegrow` package we created in that chapter is a more typical example of a Python package structure:
+The above structure is suitable for a simple package, or one intended solely for personal use. But most packages include many more bells and whistles than this, such as detailed documentation\index{documentation}, tests\index{tests}, and more, as we saw in **Chapter 3: [The Whole Game: How to Package a Python](#sec-03-how-to-package-a-python)**. These aren't just nice-to-haves: documentation makes a package easier for others — including your future self — to understand and use correctly, and tests make it something people can actually trust to behave as advertised. The `snakegrow` package we created in that chapter is a more typical example of a Python package structure:
 
 ```md
 snakegrow
@@ -267,33 +267,33 @@ The package structure described in this section is technically called a "regular
 
 A namespace package\index{namespace package}\index{PEP 420} lets two or more *separately built, separately versioned, separately installed* distributions contribute modules to the same top-level name. This is useful when:
 
-- Different teams want to own and release different parts of a package family on their own schedule (e.g., a `snakegrow-core` team and a `snakegrow-plotting` team).
-- You want users to be able to install only the pieces they need (`pip install snakegrow-core`, without pulling in plotting dependencies they don't use), while still importing everything through one consistent top-level name.
+- Different teams want to own and release different parts of a package family on their own schedule (e.g., a `gartersnake-core` team and a `gartersnake-viz` team).
+- You want users to be able to install only the pieces they need (`pip install gartersnake-core`, without pulling in plotting dependencies they don't use), while still importing everything through one consistent top-level name.
 - You're combining genuinely separate packages that happen to share a logical namespace, without needing a single team to own a single monolithic distribution.
 
 The mechanism, standardised in [PEP 420](https://peps.python.org/pep-0420/), is simple: if Python can't find a regular package (one with an *`__init__.py`*) for a given name anywhere on `sys.path`, but it *does* find one or more plain directories with that name (no *`__init__.py`*), it stitches them together into a single namespace package whose `__path__` lists every contributing directory.
 
-Let's see this in practice with two small, independent distributions — `corp-data` and `corp-viz` — that both contribute to a shared `corp` namespace. Each is its own package, with its own *`pyproject.toml`*, built and installed completely independently of the other:
+Let's see this in practice with two small, independent distributions that both contribute to a shared namespace. We'll call this hypothetical pair `gartersnake-core` and `gartersnake-viz` — reusing the garter snake theme from our `snakegrow` example, but deliberately *not* naming the shared namespace `snakegrow` itself, since `snakegrow` is already a regular package we've been building throughout this chapter, and mixing the two naming schemes would just be confusing. Each distribution here is its own package, with its own *`pyproject.toml`*, built and installed completely independently of the other:
 
 ```md
-corp-data                       corp-viz
+gartersnake-core                gartersnake-viz
 ├── pyproject.toml              ├── pyproject.toml
 └── src                         └── src
-    └── corp                        └── corp
-        └── data                        └── viz
+    └── gartersnake                 └── gartersnake
+        └── core                        └── viz
             └── __init__.py                └── __init__.py
 ```
 
-Notice that neither tree has an *`__init__.py`* in the shared *`corp/`* directory — only in the leaf subpackages (*`corp/data`* and *`corp/viz`*). This is what tells Python's import system that `corp` itself is a namespace, not a regular package. With `uv_build`\index{uv_build}, we tell the backend this directly, using the `module-name` and `namespace` settings under `[tool.uv.build-backend]`:
+Notice that neither tree has an *`__init__.py`* in the shared *`gartersnake/`* directory — only in the leaf subpackages (*`gartersnake/core`* and *`gartersnake/viz`*). This is what tells Python's import system that `gartersnake` itself is a namespace, not a regular package. With `uv_build`\index{uv_build}, we tell the backend this directly, using the `module-name` and `namespace` settings under `[tool.uv.build-backend]`:
 
 ```toml
 [project]
-name = "corp-data"
+name = "gartersnake-core"
 version = "0.1.0"
 requires-python = ">=3.12"
 
 [tool.uv.build-backend]
-module-name = "corp.data"
+module-name = "gartersnake.core"
 namespace = true
 
 [build-system]
@@ -301,55 +301,55 @@ requires = ["uv_build>=0.11.32,<0.12.0"]
 build-backend = "uv_build"
 ```
 
-(`corp-viz`'s *`pyproject.toml`* is identical, except `name = "corp-viz"` and `module-name = "corp.viz"`.) Building each distribution produces no *`corp/__init__.py`* anywhere in either wheel:
+(`gartersnake-viz`'s *`pyproject.toml`* is identical, except `name = "gartersnake-viz"` and `module-name = "gartersnake.viz"`.) Building each distribution produces no *`gartersnake/__init__.py`* anywhere in either wheel:
 
 ```bash
-$ cd corp-data && uv build
+$ cd gartersnake-core && uv build
 ```
 
 ```md
 Building wheel from source distribution (uv build backend)...
-Successfully built dist/corp_data-0.1.0-py3-none-any.whl
+Successfully built dist/gartersnake_core-0.1.0-py3-none-any.whl
 ```
 
 ```bash
-$ unzip -l dist/corp_data-0.1.0-py3-none-any.whl
+$ unzip -l dist/gartersnake_core-0.1.0-py3-none-any.whl
 ```
 
 ```md
   Length  Name
 --------  ----
-       0  corp/
-       0  corp/data/
-      45  corp/data/__init__.py
-       0  corp_data-0.1.0.dist-info/
-      81  corp_data-0.1.0.dist-info/WHEEL
-     120  corp_data-0.1.0.dist-info/METADATA
-     287  corp_data-0.1.0.dist-info/RECORD
+       0  gartersnake/
+       0  gartersnake/core/
+      52  gartersnake/core/__init__.py
+       0  gartersnake_core-0.1.0.dist-info/
+      84  gartersnake_core-0.1.0.dist-info/WHEEL
+      84  gartersnake_core-0.1.0.dist-info/METADATA
+     314  gartersnake_core-0.1.0.dist-info/RECORD
 ```
 
-Now, installing *both* distributions into the same environment — exactly as a user would, with two separate `pip install` or `uv add` commands — merges them into one `corp` namespace:
+`gartersnake-viz` builds the same way — same files, same emptiness in the shared `gartersnake/` directory, just with `viz` in place of `core` throughout — so we won't show its build output separately. Now, installing *both* distributions into the same environment — exactly as a user would, with two separate `pip install` or `uv add` commands — merges them into one `gartersnake` namespace:
 
 ```bash
 $ uv run --isolated --no-project \
-  --with corp-data/dist/corp_data-0.1.0-py3-none-any.whl \
-  --with corp-viz/dist/corp_viz-0.1.0-py3-none-any.whl \
-  python -c "import corp.data, corp.viz, corp; print(corp.data.load()); print(corp.viz.plot()); print(list(corp.__path__))"
+  --with gartersnake-core/dist/gartersnake_core-0.1.0-py3-none-any.whl \
+  --with gartersnake-viz/dist/gartersnake_viz-0.1.0-py3-none-any.whl \
+  python -c "import gartersnake.core, gartersnake.viz, gartersnake; print(gartersnake.core.load()); print(gartersnake.viz.plot()); print(list(gartersnake.__path__))"
 ```
 
 ```md
 Installed 2 packages in 1ms
-loaded by corp.data
-plotted by corp.viz
-['.../site-packages/corp']
+loaded by gartersnake.core
+plotted by gartersnake.viz
+['.../site-packages/gartersnake']
 ```
 
-Both `corp.data` and `corp.viz` are importable, and `corp.__path__` shows that Python has merged the contributions from both installed distributions into a single namespace, even though neither package has ever heard of the other and each was built and versioned independently.
+Both `gartersnake.core` and `gartersnake.viz` are importable, and `gartersnake.__path__` shows that Python has merged the contributions from both installed distributions into a single namespace, even though neither package has ever heard of the other and each was built and versioned independently.
 
 ::: {.callout-warning}
 ## Attention
 
-A directory can be *either* a regular package (has an *`__init__.py`*) *or* contribute to a namespace package (doesn't have an *`__init__.py`*) — not both at once, and not inconsistently across installed distributions sharing that name. Mixing the two for the same top-level name is possible but confusing, and a common source of hard-to-diagnose import errors. If you're designing a namespace package from scratch, keep the shared top-level directory (*`corp/`* above) free of *`__init__.py`* in every contributing distribution, and put all your actual code — and any *`__init__.py`* files you do want — one level down, as we did with *`corp/data`* and *`corp/viz`*.
+A directory can be *either* a regular package (has an *`__init__.py`*) *or* contribute to a namespace package (doesn't have an *`__init__.py`*) — not both at once, and not inconsistently across installed distributions sharing that name. Mixing the two for the same top-level name is possible but confusing, and a common source of hard-to-diagnose import errors. If you're designing a namespace package from scratch, keep the shared top-level directory (*`gartersnake/`* above) free of *`__init__.py`* in every contributing distribution, and put all your actual code — and any *`__init__.py`* files you do want — one level down, as we did with *`gartersnake/core`* and *`gartersnake/viz`*.
 :::
 
 Namespace packages are a more advanced topic than most of what's in this book, and most developers will never need to create one. From experience, we find them most useful when working on a package shared/maintained by multiple teams, or when you wish to allow consumers of a large package to download only portions relevant to them. Regardless, the example above shows that when you do need to split a package across independently-releasable pieces, `uv`'s `namespace = true` setting makes it straightforward. For more detail, see [PEP 420](https://peps.python.org/pep-0420/) and the Python [documentation](https://docs.python.org/3/reference/import.html#namespace-packages) on namespace packages.
@@ -367,7 +367,7 @@ In terms of the actual name chosen for a module or package, it may be helpful to
 2. **Memorable**: the name should be easy for users to find, remember, and relate to other relevant packages.
 3. **Manageable**: remember that users of your package will access its contents/namespace via dot notation. Make it as quick and easy as possible for them to do this by keeping your names short and sweet. For example, imagine if we called our `snakegrow` package something like `gartersnakegrowthanalysistoolkit`. Every time a user wanted to access the `plot_growth_rate()` function from the `plotting` module, they'd have to write this: `from gartersnakegrowthanalysistoolkit.plotting import plot_growth_rate` — yikes!
 
-Finally, you should always check [PyPI](https://pypi.org)\index{PyPI} and other popular hosting sites like GitHub, GitLab, BitBucket, etc., to make sure that your chosen package name is not already in use.
+Finally, you should always check [PyPI](https://pypi.org)\index{PyPI} and other popular hosting sites like GitHub, GitLab, BitBucket, etc., to make sure that your chosen package name is not already in use — PyPI in particular only allows one package per unique name, so if yours is already taken, you won't be able to publish there under that name (more on this in **@sec-04-package-distribution-and-installation**).
 
 ![Keep package names meaningful, memorable, and manageable.](images/04-pkg-naming.png){#fig-04-pkg-naming width="50%" fig-alt="Keep package names meaningful, memorable, and manageable."}
 
@@ -455,7 +455,7 @@ __all__ = [
 The `__all__` list above isn't required, but it's good practice: it tells both readers and tools (like IDEs offering autocomplete, or `from snakegrow import *`) exactly which names make up your package's public API, independent of however many internal modules you split your implementation across.
 :::
 
-Because any objects defined in the *`__init__.py`* get bound to the package's namespace upon `import`, all four functions — along with `__version__` — are now accessible directly from the `snakegrow` namespace:
+Because any objects defined in the *`__init__.py`* get bound to the package's namespace upon `import`, all four functions — along with `__version__` — are now accessible directly from the `snakegrow` namespace. First, `__version__` is available straight off the top-level package, without needing to know which internal module (if any) actually sets it:
 
 ```python
 >>> import snakegrow
@@ -466,6 +466,8 @@ Because any objects defined in the *`__init__.py`* get bound to the package's na
 0.1.0
 ```
 
+Next, `growth_rate()` — previously only reachable as `snakegrow.snakegrow.growth_rate()`, or via `from snakegrow.snakegrow import growth_rate` — is now directly accessible from the top-level package too:
+
 ```python
 >>> snakegrow.growth_rate(500, 600, 100)
 ```
@@ -473,6 +475,8 @@ Because any objects defined in the *`__init__.py`* get bound to the package's na
 ```md
 1.0
 ```
+
+And the same goes for the rest of our public API: we can now import `load_growth_data`, `add_growth_rate`, and `plot_growth_rate` straight from `snakegrow`, rather than having to know (or care) which of `snakegrow.snakegrow` or `snakegrow.plotting` each one actually lives in:
 
 ```python
 >>> from snakegrow import load_growth_data, add_growth_rate, plot_growth_rate
@@ -514,18 +518,22 @@ snakegrow
 
 The installable version of your package that you distribute to others will typically only contain the Python code in the *`src/`* directory. The rest of the content\index{non-code files} exists to support development of the package and is not needed by users to actually use the package. This content is typically shared by the developer by some other means, such as GitHub, so that other developers can access and contribute to it if they wish.
 
-However, it is possible to include arbitrary additional content in your package that will get installed by users, along with the usual Python code. The method of doing this varies depending on what packaging tool you're using. With `uv`'s build backend, `uv_build`\index{uv_build}, you configure this under the `[tool.uv.build-backend]` table in *`pyproject.toml`*\index{pyproject.toml}, using two complementary settings:
+However, it is possible to include other additional content in your package that will get installed by users, along with the usual Python code. The method of doing this varies depending on what packaging tool you're using. With `uv`'s build backend, `uv_build`\index{uv_build}, you configure this under the `[tool.uv.build-backend]` table in *`pyproject.toml`*\index{pyproject.toml}, using two complementary settings:
 
 - `source-include`: extra file patterns to add to the *source distribution* (useful for things like test fixtures or extra documentation that help someone building your package from source, but that end users don't need installed).
 - `wheel-exclude`: file patterns to drop from the *wheel* only, even though they're part of the sdist (useful for files you want archived with your source, like development notes, but never actually installed on an end user's machine).
 
-For example, if we wanted to include our *`tests/`* directory in the sdist (so anyone building `snakegrow` from source has the test suite available), but make sure a stray internal notes file never ends up in the installed wheel, we'd add the following to *`pyproject.toml`*:
+A common motivator for `source-include` is downstream packaging: conda-forge recipes and Linux distribution packages (like Debian or Fedora's) typically build from your sdist and run your test suite as part of that build, so including *`tests/`* in the sdist — without shipping it in the wheel everyday users install — supports that workflow. For `wheel-exclude`, imagine a project that keeps its tests *inside* the package itself, at *`src/snakegrow/tests/`*, alongside an internal *`NOTES.internal.md`* file meant only for other maintainers: `wheel-exclude` lets you ship both in the sdist (so they travel with your source) while keeping them out of what end users actually install. Putting both together, if we wanted our own *`tests/`* directory (which currently sits at the project root, not inside the package) included in the sdist, and a stray internal notes file excluded from the wheel, we'd add the following to *`pyproject.toml`*:
 
 ``` {.toml emphasize-lines="2-3"}
 [tool.uv.build-backend]
 source-include = ["tests/*"]
 wheel-exclude = ["snakegrow/NOTES.internal.md"]
 ```
+
+::: {.callout-note}
+These patterns are matched from the project root, and `*` only matches files directly inside a directory — it won't recurse into subdirectories. Our *`tests/`* directory here is flat (just *`test_snakegrow.py`*), so `tests/*` captures everything in it. If your own test suite has subdirectories (say, *`tests/unit/`* and *`tests/integration/`*), use `tests/**` instead, which matches at any depth.
+:::
 
 Most developers won't ship additional content with their package like this, preferring to share it via a service like GitHub, but there are certainly use cases for doing so — for example, if you're sharing a package privately within an organization, you may wish to ship everything with your package (documentation, tests, etc.).
 
@@ -554,16 +562,15 @@ We'll start by creating a new *`data`* subdirectory in our *`src/snakegrow/`* di
 
 ```bash
 $ mkdir -p src/snakegrow/data
-$ git mv gartersnake_growth.csv src/snakegrow/data/gartersnake_growth.csv
+$ mv gartersnake_growth.csv src/snakegrow/data/gartersnake_growth.csv
 ```
 
-(If you're not using Git for this project, a plain `mv gartersnake_growth.csv src/snakegrow/data/gartersnake_growth.csv` does the same thing. If you skipped Chapter 3 and don't already have the CSV locally, download it straight into its new home instead:
+If you skipped Chapter 3 and don't already have the CSV locally, download it straight into its new home instead:
 
 ```bash
 $ mkdir -p src/snakegrow/data
 $ curl -o src/snakegrow/data/gartersnake_growth.csv https://raw.githubusercontent.com/py-pkgs/py-pkgs/main/sample-data/gartersnake_growth.csv
 ```
-)
 
 We'll also create a new module *`datasets.py`* in our package that we'll shortly populate with code to help users load the bundled data:
 
@@ -571,9 +578,9 @@ We'll also create a new module *`datasets.py`* in our package that we'll shortly
 $ touch src/snakegrow/datasets.py
 ```
 
-Our `snakegrow` directory structure now looks like this:
+Our `snakegrow` directory structure now looks like this (the arrows point out the changes we just made):
 
-``` {.md emphasize-lines="5-6"}
+```md
 snakegrow
 ├── ...rest of package hidden...
 ├── src
@@ -591,7 +598,7 @@ snakegrow
 Unlike a regular subpackage, *`data/`* here doesn't need its own *`__init__.py`*. We only need an *`__init__.py`* when we want a directory to be *importable* as a subpackage; *`data/`* just needs to come along for the ride.
 :::
 
-Now we need to add some Python code to *`datasets.py`* to help users load the example data. The recommended way to access data files in a package is using the `importlib.resources` [module](https://docs.python.org/3/library/importlib.html#module-importlib.resources). The modern, recommended entry point into this module is the `files()` function, which returns a `Traversable` object representing the root of your installed package — from there, the `/` operator lets you navigate down to any bundled file, whether your package is installed normally or in editable mode.
+Now we need to add some Python code to *`datasets.py`* to help users load the example data. The recommended way to access data files in a package is using the `importlib.resources` [module](https://docs.python.org/3/library/importlib.html#module-importlib.resources). Earlier approaches, like building a path from `__file__` with `os.path`, break once a package is zipped or otherwise doesn't live as plain files on disk; `importlib.resources` works regardless of how the package is actually stored, which is why it's the recommended entry point today. Its `files()` function returns a `Traversable`\index{Traversable} object — not a plain filesystem path, but an object that represents "a location inside this package" abstractly, however the package happens to be stored. You navigate it using the `/` operator, the same way you'd join directory names in a filesystem path, and it works the same way whether your package is installed normally or in editable mode.
 
 Add the following code to *`datasets.py`*:
 
@@ -668,7 +675,9 @@ The difference that matters is *what ends up on `sys.path`* when you install the
 
 Critically, the editable install adds `.../snakegrow/src` (not `.../snakegrow`) to `sys.path`. With a non-src layout, there would be no intervening *`src/`* directory to add — instead, the editable install would add the project root itself, `.../snakegrow`, to `sys.path`.
 
-That one-directory difference has a real consequence: Python's import system always checks the current working directory first. If you're developing in a non-src-layout project and run Python (or `pytest`) from your project root, Python finds your package sitting right there in the current directory and imports *that* copy — bypassing `sys.path`, your editable install, and your installed metadata entirely. With a src layout, there's nothing importable named `snakegrow` sitting in the project root (it's one level down, inside *`src/`*), so Python is forced to fall back to the paths your editable install actually registered — the same code path a real user's installed copy would go through. This is what the Python Packaging Authority means when they describe the src layout as "testing what you ship": it closes off a whole class of bugs where tests pass against your working directory's code but the package you actually publish — built from a clean checkout, with no stray files alongside it — behaves differently. For further reading on this, see Ionel Cristian Mărieș' [Packaging a Python Library](https://blog.ionelmc.ro/2014/05/25/python-packaging/) and Hynek Schlawack's [Testing and Packaging](https://hynek.me/articles/testing-packaging/).
+That one-directory difference has a real consequence, and it comes down to `sys.path` again: recall from **@sec-04-packaging-fundamentals** that the empty string, representing the current directory, is the *first* entry Python searches. In many cases, if you're developing in a non-src-layout project and run Python (or `pytest`) from your project root, Python finds your package sitting right there in the current directory — via that first `sys.path` entry — and imports *that* copy, rather than the one your editable install actually registered. (There are exceptions — for example, certain `pytest` configurations handle this differently — but the current-directory case is the one to watch for.) With a src layout, there's nothing importable named `snakegrow` sitting in the project root (it's one level down, inside *`src/`*), so Python is forced to fall back to the paths your editable install actually registered — the same code path a real user's installed copy would go through.
+
+Here's a concrete way this bites: say you forget to list a new subpackage or data file in your packaging configuration. In a non-src layout, your tests still pass, because they're quietly importing the package straight from your working directory, where that file is sitting right there on disk — your packaging config never gets exercised. The wheel you actually publish, built from a clean checkout, doesn't have the file, so your users hit an `ImportError` or `FileNotFoundError` that you never saw locally. With a src layout, your tests are forced through the *installed* copy, so a missing file like this is far more likely to surface before you publish, not after. This is what the Python Packaging Authority means when they describe the src layout as "testing what you ship". For further reading on this, see Ionel Cristian Mărieș' [Packaging a Python Library](https://blog.ionelmc.ro/2014/05/25/python-packaging/) and Hynek Schlawack's [Testing and Packaging](https://hynek.me/articles/testing-packaging/).
 
 The non-src layout isn't *broken* — plenty of packages use it successfully, especially small, single-module ones with no test suite to speak of — but the src layout's extra directory buys you this guarantee essentially for free, which is why we (and the [Python Packaging Authority](https://packaging.python.org/en/latest/discussions/src-layout-vs-flat-layout/)) recommend it as the default choice, and why `uv init --lib` uses it automatically.
 
@@ -699,21 +708,29 @@ To be installed, a package needs to generate two directories:
 
 We'll talk about how these directories are actually built shortly, but for now, we'll talk about installation\index{installable Python package}. When you install a package with an installer like `pip` or `uv` the above directories are copied into the *`site-packages/`* directory of your Python environment, which is one of the default places Python looks when importing a package. The exact path to the *`site-packages/`* directory varies depending on your operating system, how you installed Python, and whether you're using a virtual environment. You can check the path using the `sys.path` variable, as we did in **@sec-04-packaging-fundamentals**.
 
-If you navigate to the *`site-packages/`* directory you will see examples of the *`{package}`* and *`{package}-{version}.dist-info`* directories for each package you have installed. For example, inside our `snakegrow` project's own *`.venv`*, we see the following for the `snakegrow` package itself (installed editably, via the single-file *`snakegrow.pth`* that `uv` writes to point at our *`src/`* directory, plus its *`.dist-info`* metadata):
+If you navigate to the *`site-packages/`* directory you will see examples of the *`{package}`* and *`{package}-{version}.dist-info`* directories for each package you have installed. For example, run this from your `snakegrow` project root — the same place you've been running `uv` commands throughout Chapters 3 and 4 — to see what *`site-packages/`* holds for the `snakegrow` package itself (if you get a "No such file or directory" error, double-check you're in that directory and that you've run at least one `uv` command there before now, so your *`.venv`* actually exists):
 
-```md
-.venv/lib/python3.12/site-packages/snakegrow-0.1.0.dist-info
-├── INSTALLER
-├── METADATA
-├── RECORD
-├── REQUESTED
-├── WHEEL
-├── direct_url.json
-├── uv_build.json
-└── uv_cache.json
+```bash
+$ ls .venv/lib/python3.12/site-packages/snakegrow*
 ```
 
-(Run this from your `snakegrow` project root — the same place you've been running `uv` commands throughout Chapters 3 and 4. If you get a "No such file or directory" error, double-check you're in that directory and that you've run at least one `uv` command there before now, so your *`.venv`* actually exists.)
+```md
+.venv/lib/python3.12/site-packages/snakegrow.pth
+
+.venv/lib/python3.12/site-packages/snakegrow-0.1.0.dist-info:
+INSTALLER
+METADATA
+RECORD
+REQUESTED
+WHEEL
+direct_url.json
+uv_build.json
+uv_cache.json
+```
+
+Alongside the *`.dist-info`* directory, there's also a *`snakegrow.pth`* file — this is because we installed `snakegrow` editably (`uv pip install -e .`), so instead of a copy of our package's source, `uv` writes this single-file *`.pth`* file to point Python at our *`src/`* directory instead. A regular (non-editable) install wouldn't have a *`.pth`* file; it would instead have an actual *`snakegrow/`* directory of copied source files sitting alongside *`snakegrow-0.1.0.dist-info/`*.
+
+To check which tool performed an installation, you can inspect the *`INSTALLER`* file inside *`.dist-info`*:
 
 ```bash
 $ cat .venv/lib/python3.12/site-packages/snakegrow-0.1.0.dist-info/INSTALLER
@@ -723,14 +740,14 @@ $ cat .venv/lib/python3.12/site-packages/snakegrow-0.1.0.dist-info/INSTALLER
 uv
 ```
 
-::: {.callout-tip}
-**Where's the LICENSE file?** Notice there's no *`LICENSE`* file in that *`.dist-info`* listing — this is the current, real state of our `snakegrow` package, which doesn't yet declare a license in its metadata. [PEP 639](https://peps.python.org/pep-0639/) standardises *license expressions* and *license files* in package metadata, and `uv_build` supports it: adding `license = "MIT"` and `license-files = ["LICENSE"]` to the `[project]` table of *`pyproject.toml`* (alongside an actual *`LICENSE`* file at your project root) is all it takes.
-:::
+So the question is, how do we provide the *`{package}`* and *`{package}-{version}.dist-info`* directories needed to install our package? The key question is *who* builds those directories: us, or the user?
 
-So the question is, how do we provide the *`{package}`* and *`{package}-{version}.dist-info`* directories necessary to install our package? There are two options:
+"Building" means turning our source code and metadata into the exact directory structure that gets copied into *`site-packages/`*. For a simple, pure-Python package, this can be little more than copying *`.py`* files and generating some metadata files; for packages that include code in other languages like C, it can involve compiling that code too (more on this shortly). This gives us two ways to distribute a package:
 
-1. Create a single archive of all our package source code, metadata, and instructions on how to create the *`{package}`* and *`{package}-{version}.dist-info`* directories, and then share that archive with users. This is called a source distribution or sdist\index{distribution!sdists}. To install your package from an sdist, a user needs to download the archive, unpack it, and use the included build instructions to build it into the *`{package}`* and *`{package}-{version}.dist-info`* directories on their own computer (we'll talk about how these directories are "built" in **@sec-04-building-sdists-and-wheels**). Finally, the package is installed by copying these directories to the *`site-packages/`* directory.
-2. Build the *`{package}`* and *`{package}-{version}.dist-info`* directories on our own machine, compress them into a single file, and share them with users. This single file is called a wheel\index{distribution!wheel}. A user just needs to download the wheel and extract the contents to the *`site-packages/`* folder; no build step is necessary.
+1. **Ship the source, and let the user build it.** We bundle our source code, metadata, and build instructions into a single archive called a source distribution, or sdist\index{distribution!sdists}. Think of it as shipping the ingredients and the recipe. To install from an sdist, the user's computer has to unpack the archive, run the build to create the *`{package}`* and *`{package}-{version}.dist-info`* directories (we'll talk about how these directories are "built" in **@sec-04-building-sdists-and-wheels**), and then copy them into *`site-packages/`*.
+2. **Build it ourselves, and ship the result.** We build the *`{package}`* and *`{package}-{version}.dist-info`* directories on our own machine, and compress them into a single file called a wheel\index{distribution!wheel}. This is the finished dish. To install from a wheel, the user just extracts its contents into *`site-packages/`*; no build step is needed on their end.
+
+Both options package everything into a single compressed file, but those files contain different things — source versus already-built output — and that difference matters once someone actually installs the package.
 
 `pip install`\index{pip} (and `uv add`/`uv pip install`) can handle installation from an sdist or a wheel, but distributing your package to users as a wheel (option 2) certainly seems preferable; everything has already been done on the developer's side and installation just involves downloading the distribution and copying it to the appropriate location on a user's computer. This is why wheels are the preferred distribution format for Python packages. In fact, when you run `pip install <some-package>`, it will always prioritize installing the specified package from a wheel (if it exists).
 
@@ -756,14 +773,18 @@ requires = ["uv_build>=0.11.32,<0.12.0"]
 build-backend = "uv_build"
 ```
 
-This table specifies the library required to build our package (`requires`) and which build backend's functions actually perform the build (`build-backend`) — here, `uv`'s own backend, `uv_build`\index{uv_build}. This decoupling of *frontend* (the tool you interact with) from *backend* (the library that actually builds sdists\index{distribution!sdists} and wheels\index{distribution!wheel}) is deliberate: it means the ecosystem isn't locked to any single workflow, and `uv` can (and does) build packages that declare a *different* backend, such as `hatchling` or `setuptools`, just as readily as it builds `snakegrow` with its own `uv_build`. We'll see this distinction between frontends and backends in more detail in **@sec-04-packaging-tools**. For now, as a packaging book, it would be remiss not to mention that the ability to specify the build tools required to make sdists and wheels of a package in a standard, tool-independent way is a relatively recent development in the packaging ecosystem — PEP 517 and PEP 518 are an interesting read for those keen on digging into more of the low-level details of building and installing package distributions.
+This table specifies the library required to build our package (`requires`) and which build backend's functions actually perform the build (`build-backend`) — here, `uv`'s own backend, `uv_build`\index{uv_build}.
+
+This decoupling between the *frontend* (the tool you interact with) and the *backend* (the library that actually builds sdists\index{distribution!sdists} and wheels\index{distribution!wheel}) is deliberate. Because they're decoupled, the ecosystem isn't locked into any single workflow. For example, `uv` builds `snakegrow` using its own backend, `uv_build`, but if `snakegrow` declared `hatchling` or `setuptools` as its backend instead, `uv` could build it just as easily.
+
+We'll see this distinction between frontends and backends in more detail in **@sec-04-packaging-tools**. For now, as a packaging book, it would be remiss not to mention that the ability to specify the build tools required to make sdists and wheels of a package in a standard, tool-independent way is a relatively recent development in the packaging ecosystem — PEP 517 and PEP 518 are an interesting read for those keen on digging into more of the low-level details of building and installing package distributions.
 
 ### Packaging tools {#sec-04-packaging-tools}
 
-With the frontend/backend split from the previous section in mind, we can now compare Python's packaging tools more precisely than we could in Chapter 3. It's worth separating two different kinds of tool:
+With the frontend/backend split from the previous section in mind, we can now compare Python's packaging tools more precisely than we could in Chapter 3. It's worth separating the two different kinds of tools:
 
-- A **build frontend** is what you run day-to-day: `uv` (which we use throughout this book), but also `pip`, or the standalone [`build`](https://build.pypa.io/) package. A frontend's job is to read your *`pyproject.toml`*, figure out which backend you've declared, install that backend if needed, and call its standard `build_wheel()`/`build_sdist()` functions.
-- A **build backend** is the library that actually does the building: `uv_build` (which we've used throughout this book, since it's `uv init --lib`'s default), `hatchling`, `setuptools`, `flit-core`, and `poetry-core` are all common choices, and all implement the same PEP 517 interface.
+- A **build frontend** is the tool you run to start a build. A frontend's job is to read your *`pyproject.toml`*, figure out which backend you've declared, install that backend if needed, and call its standard `build_wheel()`/`build_sdist()` functions. `uv` is the frontend tool we use throughout this book; other examples include `pip`, or the standalone [`build`](https://build.pypa.io/) package.
+- A **build backend** is the library that actually does the building — turning your source code into an sdist or wheel. Common choices include `uv_build` (the default for `uv init --lib`, and the one we use in this book), `hatchling`, `setuptools`, `flit-core`, and `poetry-core`; they all implement the same [PEP 517](https://peps.python.org/pep-0517/) interface.
 
 Because these two roles are decoupled, you can mix and match: you could keep using `uv` as your day-to-day frontend (for `uv add`, `uv run`, `uv sync`, etc.) while declaring `hatchling` as your `[build-system]` backend instead of `uv_build`, and nothing about your development workflow would change — only the library that actually assembles your sdist and wheel.
 
@@ -810,4 +831,4 @@ $ git tag ch04
 $ git push --tags
 ```
 
-The second `git add` covers the dataset move however you made it: if you used `git mv` above, the rename is already staged and this is a no-op; if you used a plain `mv`, this stages the old path's deletion alongside the new one, and Git detects the rename automatically. If `git status` also shows *`pyproject.toml`* as modified — for example, if you experimented with the PEP 639 `license` fields from the tip in **@sec-04-package-installation** — fold it (and a new *`LICENSE`* file, if you added one) into whichever commit matches what you changed.
+The second `git add` covers the dataset move: since we used a plain `mv` rather than `git mv`, this stages the old path's deletion alongside the new one, and Git detects the rename automatically. If `git status` also shows *`pyproject.toml`* as modified — for example, if you experimented with the PEP 639 `license` fields from the tip back in **@sec-03-writing-documentation** (Chapter 3) — fold it into whichever commit matches what you changed.
