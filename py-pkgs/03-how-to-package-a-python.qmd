@@ -1046,6 +1046,10 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
+::: {.callout-tip}
+**Declaring your license in package metadata too** Creating a *`LICENSE`* file, as above, tells a reader how your code can be used — but a tool that inspects your package's installed metadata (such as `pip show`, or your package's PyPI page) won't know about it unless you also declare it in *`pyproject.toml`*. [PEP 639](https://peps.python.org/pep-0639/) standardises *license expressions* and *license files* in package metadata, and `uv_build` supports it: adding `license = "MIT"` and `license-files = ["LICENSE"]` to the `[project]` table of *`pyproject.toml`* is all it takes.
+:::
+
 Ultimately, if you're planning on sharing your package with publicly, it is essential to have documentation that tells users how your package may be used and how to contribute to it. The [pyOpenSci documentation guide](https://www.pyopensci.org/python-package-guide/documentation/index.html) is an excellent resource for examples and more information about these kinds of documentation.
 
 In the next section, we'll explain how to document your package's Python code using docstrings.
