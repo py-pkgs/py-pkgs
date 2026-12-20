@@ -578,17 +578,17 @@ We'll also create a new module *`datasets.py`* in our package that we'll shortly
 $ touch src/snakegrow/datasets.py
 ```
 
-Our `snakegrow` directory structure now looks like this (the arrows point out the changes we just made):
+Our `snakegrow` directory structure now looks like this, with the changes we just made highlighted:
 
-```md
+``` {.md emphasize-lines="6-8"}
 snakegrow
 ├── ...rest of package hidden...
 ├── src
 │   └── snakegrow
 │       ├── __init__.py
-│       ├── data               <--------
-│       │   └── gartersnake_growth.csv  <--------
-│       ├── datasets.py        <--------
+│       ├── data
+│       │   └── gartersnake_growth.csv
+│       ├── datasets.py
 │       ├── plotting.py
 │       └── snakegrow.py
 └── ...rest of package hidden...

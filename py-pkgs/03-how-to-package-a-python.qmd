@@ -37,12 +37,12 @@ snakegrow
 ├── CONDUCT.md                 │
 ├── CONTRIBUTING.md            │
 ├── docs                       │ Package documentation
-├    └── ...                   │ 
+├    └── ...                   │
 ├── LICENSE                    │
 ├── README.md                  ┘
-├── pyproject.toml             ┐ 
+├── pyproject.toml             ┐
 ├── src                        │
-│   └── snakegrow               │ 
+│   └── snakegrow               │
 │       ├── __init__.py        │ Package source code, metadata,
 │       ├── snakegrow.py       │ build instructions, and tests
 │       ├── plotting.py        │
@@ -74,14 +74,14 @@ After executing this command, we have a new directory called `snakegrow`, full o
 
 ```md
 snakegrow
-├── .gitignore                 ┐ 
+├── .gitignore                 ┐
 ├── .python-version            │ Package documentation and metadata
 ├── pyproject.toml             │
 ├── README.md                  ┘
-└── src                        ┐ 
+└── src                        ┐
     └── snakegrow              │ Package source code
-        ├── __init__.py        │ 
-        └── py.typed           ┘ 
+        ├── __init__.py        │
+        └── py.typed           ┘
 ```
 
 ::: {.callout-tip}
@@ -103,7 +103,7 @@ Some of the terminology above may be unfamiliar to you and that's okay. We'll ex
 
 ## Put your package under version control {#sec-03-put-your-package-under-version-control}
 
-Before continuing to develop our package it is good practice to put it under local and remote version control\index{version control}. Version control tracks who changed a file, what they changed, and when, so you can view or go back to any earlier version. This is not necessary for developing a package, but it is highly recommended so that you can better manage and track changes to your package over time. Version control is particularly useful if you plan on collaborating on your package with others. If you don't want to use version control, feel free to skip to **@sec-03-packaging-your-code**. The tools we will be using for version control in this book are Git\index{Git} and GitHub\index{GitHub} (which we set up in **@sec-02-set-up-git-and-github**). 
+Before continuing to develop our package it is good practice to put it under local and remote version control\index{version control}. Version control tracks who changed a file, what they changed, and when, so you can view or go back to any earlier version. This is not necessary for developing a package, but it is highly recommended so that you can better manage and track changes to your package over time. Version control is particularly useful if you plan on collaborating on your package with others. If you don't want to use version control, feel free to skip to **@sec-03-packaging-your-code**. The tools we will be using for version control in this book are Git\index{Git} and GitHub\index{GitHub} (which we set up in **@sec-02-set-up-git-and-github**).
 
 \newpage
 
@@ -160,7 +160,7 @@ Now that we have set up local version control\index{version control}, we will cr
 
 ![Creating a new repository in GitHub.](images/03-set-up-github-1.png){#fig-03-set-up-github-1 width="100%" fig-alt="Creating a new repository in GitHub."}
 
-Next, select the following options when setting up your GitHub repository, as shown in @fig-03-set-up-github-2: 
+Next, select the following options when setting up your GitHub repository, as shown in @fig-03-set-up-github-2:
 
 1. Give the GitHub repository the same name as your Python package and give it a short description.
 2. You can choose to make your repository public or private — we'll be making ours public so we can share it with others.
@@ -285,7 +285,7 @@ snakegrow
 └── src
     └── snakegrow
         ├── __init__.py
-        └── py.typed 
+        └── py.typed
 ```
 
 The Python code for our package should live in modules\index{module} in the *`src/snakegrow/`* directory (note that this module can be named anything, but it is common for a module to share the name of the package).
@@ -308,7 +308,7 @@ snakegrow
     └── snakegrow
         ├── __init__.py
         ├── py.typed
-        └── snakegrow.py  <--- create this file
+        └── snakegrow.py  (create this file)
 ```
 
 Now we'll copy the function we created in **@sec-03-turning-our-code-into-functions** to the module *`src/snakegrow/snakegrow.py`* using our favourite IDE. Here's what *`src/snakegrow/snakegrow.py`* should now look like:
@@ -609,7 +609,7 @@ snakegrow
 ├── src
 │   └── snakegrow
 │       ├── __init__.py
-│       ├── plotting.py  <--- create this file
+│       ├── plotting.py  (create this file)
 │       ├── py.typed
 │       └── snakegrow.py
 └── uv.lock
@@ -664,7 +664,7 @@ dependencies = [
 ]
 ```
 
-This operator is short-hand for "requires this or any higher version". For example, our package depends on any `matplotlib` version >=3.11.2. Thus, examples of valid versions include 3.11.3 and 4.1.0. There are other syntaxes too that can be used to specify version constraints in different ways, e.g., by adding upper bounds on the version, or constraining a package to the current major version, etc. So why do we care about this? The way that developers choose to constrain the dependency versions for their package can impact a user's ability to install it. 
+This operator is short-hand for "requires this or any higher version". For example, our package depends on any `matplotlib` version >=3.11.2. Thus, examples of valid versions include 3.11.3 and 4.1.0. There are other syntaxes too that can be used to specify version constraints in different ways, e.g., by adding upper bounds on the version, or constraining a package to the current major version, etc. So why do we care about this? The way that developers choose to constrain the dependency versions for their package can impact a user's ability to install it.
 
 You can read more about the implications and issues of version constraints in Henry Schreiner's excellent [blog post](https://iscinumpy.dev/post/bound-version-constraints/). But in general, the Python packaging community recommends specifying only a lower bound on your versions and no upper bound; unless you know for certain that a specific higher version is incompatible with your package. Fortunately, this is `uv`'s default behaviour (using the `>=` sign) so there's nothing we need to change here. However be aware that other packaging tools may behave differently; for example, `poetry` defaults to the caret operator (^) which constrains the upper bound of a dependency to the current major version (i.e., the left most digit cannot change).
 
@@ -752,8 +752,8 @@ snakegrow
 │       ├── plotting.py
 │       ├── py.typed
 │       └── snakegrow.py
-├── tests  <----------- create this directory
-│   └── test_snakegrow.py  <--- and this file
+├── tests  (create this directory)
+│   └── test_snakegrow.py  (and this file)
 └── uv.lock
 ```
 
@@ -958,7 +958,7 @@ snakegrow
 ├── .gitignore
 ├── .python-version
 ├── .venv
-├── README.md   <------
+├── README.md
 ├── pyproject.toml
 ├── src
 │   └── ...
@@ -1089,9 +1089,9 @@ snakegrow
 ├── .gitignore
 ├── .python-version
 ├── .venv
-├── docs         <-------
-│   └─ index.md  <-------
-├── mkdocs.yml   <-------
+├── docs
+│   └─ index.md
+├── mkdocs.yml
 ├── LICENSE
 ├── README.md
 ├── pyproject.toml
