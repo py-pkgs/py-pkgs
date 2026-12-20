@@ -71,12 +71,9 @@ Tests can be executed using the command `pytest` at the command line and pointin
 
 As an example, consider the structure of the `snakegrow` package we developed in **Chapter 3: [The Whole Game: How to Package a Python](#sec-03-how-to-package-a-python)** and extended in **Chapter 4: [Package structure and distribution](#sec-04-package-structure-and-distribution)**:
 
-``` {.md emphasize-lines="15-16"}
+``` {.md emphasize-lines="11-12"}
 snakegrow
-├── docs
-│   └── ...
-├── LICENSE
-├── README.md
+├── ...
 ├── pyproject.toml
 ├── src
 │   └── snakegrow
@@ -85,11 +82,14 @@ snakegrow
 │       │   └── gartersnake_growth.csv
 │       ├── datasets.py
 │       ├── plotting.py
+│       ├── py.typed
 │       └── snakegrow.py
-├── tests                  <--------
-│   └── test_snakegrow.py  <--------
+├── tests
+│   └── test_snakegrow.py
 └── uv.lock
 ```
+
+The `...` stands in for the files we won't touch in this chapter — *`README.md`*, *`LICENSE`*, *`mkdocs.yml`*, *`.python-version`*, *`.gitignore`*, the *`docs/`* directory and *`uv.lock`*. What matters here is *`src/`*, which holds the code we're going to test, and *`tests/`*, which holds the tests.
 
 The file *`test_snakegrow.py`* is where the tests we want to run with `pytest` should be. That file currently contains the single test we wrote in **@sec-03-running-tests**, using the format expected by `pytest`: a function prefixed with `test_` that includes an `assert` statement.
 
@@ -102,7 +102,28 @@ def test_growth_rate():
     assert growth_rate(500, 600, 100) == 1.0, "Growth rate calculated incorrectly!"
 ```
 
-Unlike the word-counting example of the first edition, `snakegrow`'s tests work with tabular data, so most of the fixtures\index{tests!fixture} in this chapter are small `pandas` `DataFrame`s we build in Python rather than files we load from disk. We'll create one file-based fixture later, in **@sec-05-setup-and-teardown**, when we look at setting up and tearing down test resources.
+That import is worth a moment, because we can improve it. We wrote it in **@sec-03-running-tests**, when `growth_rate()` only existed inside the *`snakegrow.py`* module. In **@sec-04-the-init-file** we re-exported the package's four main functions from *`__init__.py`*, so they can now be imported from the package itself:
+
+```python
+from snakegrow import growth_rate
+```
+
+That is the import a user of your package would write, and it's the one we'll use from here on. Testing through the public interface has a quiet benefit: if you ever move `growth_rate()` to a different module, these tests keep passing, and if you break the re-export in *`__init__.py`*, they fail — which is exactly what you want, because that is the breakage your users would hit. Update the top of *`test_snakegrow.py`* accordingly:
+
+``` {.python emphasize-lines="1"}
+from snakegrow import growth_rate
+
+
+def test_growth_rate():
+    """Test growth rate calculation between two captures."""
+    assert growth_rate(500, 600, 100) == 1.0, "Growth rate calculated incorrectly!"
+```
+
+::: {.callout-note}
+Not everything is re-exported. `load_sample_gartersnake_data()`, which we'll use in **@sec-05-regression-tests**, lives in the *`datasets.py`* module and isn't part of the list in *`__init__.py`*, so it is still imported as `from snakegrow.datasets import load_sample_gartersnake_data`. Deciding what belongs in a package's top-level namespace is a design choice; **@sec-04-the-init-file** discusses it.
+:::
+
+`snakegrow`'s tests work with tabular data, so most of the fixtures\index{tests!fixture} in this chapter are small `pandas` `DataFrame`s we build in Python rather than files we load from disk. We'll create one file-based fixture later, in **@sec-05-setup-and-teardown**, when we look at setting up and tearing down test resources.
 
 We added `pytest` as a development dependency\index{dependency!development dependency} of `snakegrow` back in **@sec-03-running-tests**. If you're joining at this chapter and don't have it yet, add it now:
 
@@ -144,10 +165,10 @@ Unit tests\index{tests!unit test} are the most common type of test you will writ
 2. The *actual* result that the code produces given the fixture.
 3. The *expected* result of the test, which is compared to the *actual* result, typically using an `assert`\index{tests!assert} statement.
 
-The `test_growth_rate()` function of our `snakegrow` package is an example of a unit test. Recall that `growth_rate()` takes a snake's body length at two captures and the days between them, and returns a growth rate in millimetres per day. Its fixture is simply a set of three numbers — a snake measured at 500 mm, then 600 mm, 100 days later — which is small enough to work out by hand: 100 mm over 100 days is 1.0 mm per day. That hand-calculated value is our *expected* result, and whatever `growth_rate(500, 600, 100)` returns is the *actual* result. Thus the unit test currently in our *`test_snakegrow.py`* looks as follows:
+The `test_growth_rate()` function of our `snakegrow` package is an example of a unit test. Recall that `growth_rate()` takes a snake's body length at two captures and the days between them, and returns a growth rate in millimetres per day. Its fixture is a set of three numbers — a snake measured at 500 mm, then 600 mm, 100 days later — which is small enough to work out by hand: 100 mm over 100 days is 1.0 mm per day. That hand-calculated value is our *expected* result, and whatever `growth_rate(500, 600, 100)` returns is the *actual* result. Thus the unit test currently in our *`test_snakegrow.py`* looks as follows:
 
 ```python
-from snakegrow.snakegrow import growth_rate
+from snakegrow import growth_rate
 
 
 def test_growth_rate():
@@ -192,36 +213,37 @@ def plot_growth_rate(data: pd.DataFrame):
 
 Our function takes in a `DataFrame` of growth data and returns a `matplotlib` figure with one scatter series per sex. To test that it's working as expected with a unit test, we'll:
 
-- Build a small `DataFrame` of three snakes as a fixture, with numbers chosen so the growth rates are obvious by hand (1.0, 0.5 and 0.0 mm per day).
-- Pass that fixture through `add_growth_rate()` and then into `plot_growth_rate()` to create a figure (the actual result).
+- Build a small `DataFrame` of three snakes as a fixture, holding the three columns `plot_growth_rate()` reads, with growth rates chosen to be obvious by hand (0.5, 1.0 and 0.0 mm per day).
+- Pass that fixture to `plot_growth_rate()` to create a figure (the actual result).
 - `assert` that what comes back is a `matplotlib` figure (`matplotlib.figure.Figure`), and `assert` that it contains two scatter series — one for each sex present in the fixture.
+
+Note what the fixture contains. `plot_growth_rate()` reads three columns — `sex`, `body_length_start_mm` and `growth_rate_mm_per_day` — so those are the three we provide, with the growth rates written in directly. We are testing the plotting function on its own, so we don't call `add_growth_rate()` to produce them; that would drag a second function into a test meant to exercise one. Chaining the two together is a job for an integration test, which we'll write in **@sec-05-integration-tests**.
 
 Below we show this unit test in Python code, and we'll add it to our *`test_snakegrow.py`* file:
 
 \newpage
 
-``` {.python emphasize-lines="1-3, 11"}
-import matplotlib                                         <--------
-import pandas as pd                                       <--------
-from snakegrow.plotting import plot_growth_rate           <--------
-from snakegrow.snakegrow import add_growth_rate, growth_rate
+``` {.python emphasize-lines="1-2, 4, 11"}
+import matplotlib
+import pandas as pd
+
+from snakegrow import growth_rate, plot_growth_rate
 
 
 def test_growth_rate():
     # ... same as before ...
 
 
-def test_plot_growth_rate():  <--------
+def test_plot_growth_rate():
     """Test plotting of growth rates."""
     data = pd.DataFrame(
         {
             "sex": ["male", "female", "female"],
             "body_length_start_mm": [500, 400, 450],
-            "body_length_end_mm": [600, 430, 450],
-            "days_between_captures": [100, 60, 50],
+            "growth_rate_mm_per_day": [0.5, 1.0, 0.0],
         }
     )
-    fig = plot_growth_rate(add_growth_rate(data))
+    fig = plot_growth_rate(data)
     assert isinstance(fig, matplotlib.figure.Figure), "Wrong plot type"
     assert len(fig.axes[0].collections) == 2, "Expected one series per sex"
 ```
@@ -285,7 +307,7 @@ def plot_growth_rate(data: pd.DataFrame):
 
     Parameters
     ----------
-    data : pandas.DataFrame  <--------
+    data : pandas.DataFrame
         Must contain `body_length_start_mm`, `growth_rate_mm_per_day`,
         and `sex` columns.
 
@@ -300,7 +322,7 @@ def plot_growth_rate(data: pd.DataFrame):
 What happens if a user inputs a different object? For the sake of argument, let's consider what happens if they pass a list of strings to our function:
 
 ```python
->>> from snakegrow.plotting import plot_growth_rate
+>>> from snakegrow import plot_growth_rate
 >>> snake_list = ["Pythons", "are", "non", "venomous"]
 >>> plot_growth_rate(snake_list)
 ```
@@ -323,7 +345,7 @@ def plot_growth_rate(data: pd.DataFrame):
 
     ...rest of docstring hidden...
     """
-    if not isinstance(data, pd.DataFrame):  <--------
+    if not isinstance(data, pd.DataFrame):
         raise TypeError("'data' should be of type 'pandas.DataFrame'.")
     colors = {"male": "tab:blue", "female": "tab:orange", "unknown": "tab:gray"}
     fig, ax = plt.subplots()
@@ -345,7 +367,7 @@ We can check that our new error-handling code is working by starting a new Pytho
 \newpage
 
 ```python
->>> from snakegrow.plotting import plot_growth_rate
+>>> from snakegrow import plot_growth_rate
 >>> snake_list = ["Pythons", "are", "non", "venomous"]
 >>> plot_growth_rate(snake_list)
 ```
@@ -363,9 +385,9 @@ We've written a new test called `test_plot_growth_rate_error()`, rather than add
 ``` {.python emphasize-lines="3, 16"}
 import matplotlib
 import pandas as pd
-import pytest  <--------
-from snakegrow.plotting import plot_growth_rate
-from snakegrow.snakegrow import add_growth_rate, growth_rate
+import pytest
+
+from snakegrow import add_growth_rate, growth_rate, plot_growth_rate
 
 
 def test_growth_rate():
@@ -376,7 +398,7 @@ def test_plot_growth_rate():
     # ... same as before ...
 
 
-def test_plot_growth_rate_error():  <--------
+def test_plot_growth_rate_error():
     """Check TypeError raised when a DataFrame is not used."""
     with pytest.raises(TypeError):
         plot_growth_rate(["not", "a", "dataframe"])
@@ -406,21 +428,21 @@ The unit tests we've written above verify that the individual functions of our p
 
 Integration tests are structured the same way as unit tests. We use a fixture to produce an actual result with our code, which is then compared to an expected result. As an example of an integration test we'll:
 
-- Use the same small, three-snake `DataFrame` as a fixture.
+- Start from *raw* growth data — the measurements as they come out of a CSV, with no growth rate column.
 - Add a growth rate to every row using the `add_growth_rate()` function.
 - Plot those growth rates using the `plot_growth_rate()` function.
-- `assert` that a `matplotlib` figure was created, that its x-axis is labelled as we expect, and that its legend has one entry per sex in the fixture.
+- `assert` that a `matplotlib` figure was created, that its x-axis is labelled as we expect, and that its legend has one entry per sex in the data.
 
-The overall aim of this test is to check that two core functions of our package, `add_growth_rate()` and `plot_growth_rate()`, work together (at least to our test specifications). Note how this differs from `test_plot_growth_rate()`: that test handed the plotting function data we had already prepared, whereas this one checks that the *output* of one function is accepted and correctly interpreted by the next. It can be written and added to our *`test_snakegrow.py`* file as follows:
+This is where the contrast with `test_plot_growth_rate()` lies, and it's worth being precise about it, because the two tests call some of the same code. `test_plot_growth_rate()` handed the plotting function a `growth_rate_mm_per_day` column we had typed out ourselves; if `add_growth_rate()` were completely broken, that test would still pass. This test never writes that column by hand — it starts from raw measurements, has `add_growth_rate()` compute the rates, and then checks that `plot_growth_rate()` accepts and correctly interprets what the first function produced. A unit test asks "does this function work?"; an integration test asks "do these functions still fit together?". It can be written and added to our *`test_snakegrow.py`* file as follows:
 
 \newpage
 
-``` {.python emphasize-lines="20"}
+``` {.python emphasize-lines="5, 20"}
 import matplotlib
 import pandas as pd
 import pytest
-from snakegrow.plotting import plot_growth_rate
-from snakegrow.snakegrow import add_growth_rate, growth_rate
+
+from snakegrow import add_growth_rate, growth_rate, plot_growth_rate
 
 
 def test_growth_rate():
@@ -435,14 +457,14 @@ def test_plot_growth_rate_error():
     # ... same as before ...
 
 
-def test_integration():  <--------
+def test_integration():
     """Test add_growth_rate() and plot_growth_rate() workflow."""
     data = pd.DataFrame(
         {
             "sex": ["male", "female", "female"],
             "body_length_start_mm": [500, 400, 450],
-            "body_length_end_mm": [600, 430, 450],
-            "days_between_captures": [100, 60, 50],
+            "body_length_end_mm": [550, 500, 450],
+            "days_between_captures": [100, 100, 50],
         }
     )
     fig = plot_growth_rate(add_growth_rate(data))
@@ -451,6 +473,8 @@ def test_integration():  <--------
     assert axis.get_xlabel() == "Body length at first capture (mm)"
     assert [t.get_text() for t in axis.get_legend().get_texts()] == ["female", "male"]
 ```
+
+The numbers are chosen so the rates are obvious by hand: 50 mm over 100 days, 100 mm over 100 days, and no growth at all, giving 0.5, 1.0 and 0.0 mm per day — the same three values we typed directly into the unit test above.
 
 `pytest` should now find and execute four tests:
 
@@ -495,17 +519,17 @@ max        1.138614
 Name: growth_rate_mm_per_day, dtype: float64
 ```
 
-These numbers are not "expected" in the sense that we derived them from first principles — they're simply what our package produces today. Pinning a few of them down in a test means that if we later refactor `add_growth_rate()`, swap out a dependency, or change how missing values are handled, and any of these summary statistics moves, a test will tell us. An example regression test for our package would, therefore, look as follows:
+These numbers are not "expected" in the sense that we derived them from first principles — they're what our package produces today. Pinning a few of them down in a test means that if we later refactor `add_growth_rate()`, swap out a dependency, or change how missing values are handled, and any of these summary statistics moves, a test will tell us. An example regression test for our package would, therefore, look as follows:
 
 \newpage
 
-``` {.python emphasize-lines="4, 25"}
+``` {.python emphasize-lines="6, 25"}
 import matplotlib
 import pandas as pd
 import pytest
-from snakegrow.datasets import load_sample_gartersnake_data  <--------
-from snakegrow.plotting import plot_growth_rate
-from snakegrow.snakegrow import add_growth_rate, growth_rate
+
+from snakegrow import add_growth_rate, growth_rate, plot_growth_rate
+from snakegrow.datasets import load_sample_gartersnake_data
 
 
 def test_growth_rate():
@@ -524,7 +548,7 @@ def test_integration():
     # ... same as before ...
 
 
-def test_regression():  <--------
+def test_regression():
     """Regression test for the bundled gartersnake dataset."""
     data = add_growth_rate(load_sample_gartersnake_data())
     rates = data["growth_rate_mm_per_day"]
@@ -578,21 +602,26 @@ $ uv add --dev pytest-mpl
 A visual regression test looks like an ordinary test with two differences: it is decorated with `@pytest.mark.mpl_image_compare`, and it **returns** the figure rather than asserting on it. Add the following to *`test_snakegrow.py`*:
 
 ``` {.python emphasize-lines="1-2"}
-@pytest.mark.mpl_image_compare  <--------
-def test_plot_growth_rate_image():  <--------
+@pytest.mark.mpl_image_compare(style="default")
+def test_plot_growth_rate_image():
     """Compare the growth rate plot against a stored baseline image."""
     data = pd.DataFrame(
         {
             "sex": ["male", "female", "female"],
             "body_length_start_mm": [500, 400, 450],
-            "body_length_end_mm": [600, 430, 450],
-            "days_between_captures": [100, 60, 50],
+            "growth_rate_mm_per_day": [0.5, 1.0, 0.0],
         }
     )
-    return plot_growth_rate(add_growth_rate(data))
+    return plot_growth_rate(data)
 ```
 
 That is the same three-snake `DataFrame` for the third time now. We'll put a stop to the repetition in **@sec-05-fixtures**.
+
+::: {.callout-warning}
+## Attention
+
+`style="default"` is not optional decoration. Left to itself, `pytest-mpl` renders your figure with `matplotlib`'s **classic** style — the pre-2.0 look, with different fonts, colours, axis padding and legend placement. Your baseline would then look nothing like the figure you get from `plot_growth_rate()` in a notebook, which makes it far harder to tell a real regression from a styling artifact. Worse, the classic style's wider axis padding moves the legend on top of one of our three points, so the baseline would silently hide data. Passing `style="default"` tells `pytest-mpl` to use the same style everything else in this book uses.
+:::
 
 Before this test can compare anything, we need a baseline image. Generate one with the `--mpl-generate-path` option, pointing at the directory where the baselines should live:
 
@@ -616,8 +645,8 @@ Notice that the image test is reported as **skipped**, not passed: on a generati
 snakegrow
 ├── ...rest of package hidden...
 └── tests
-    ├── baseline                             <--------
-    │   └── test_plot_growth_rate_image.png  <--------
+    ├── baseline
+    │   └── test_plot_growth_rate_image.png
     └── test_snakegrow.py
 ```
 
@@ -645,7 +674,7 @@ To see what a caught regression looks like, change a single colour in `plot_grow
 =============================== FAILURES ==============================
 ____________________ test_plot_growth_rate_image ______________________
 Error: Image files did not match.
-  RMS Value: 2.584830614480484
+  RMS Value: 3.233702627374952
   Expected:
     /tmp/.../test_plot_growth_rate_image/baseline.png
   Actual:
@@ -668,7 +697,7 @@ Two things about visual regression tests surprise people, and both are worth kno
 
 **Without `--mpl`, these tests do not compare anything.** Run `uv run pytest tests/` on its own and `test_plot_growth_rate_image` will pass — but all it did was call the function and check it didn't raise. This is deliberate (it keeps the suite runnable where baselines aren't available), but it means a test suite can appear green while silently skipping every image comparison. Make sure the `--mpl` flag is part of whatever command your CI pipeline actually runs, which we'll set up in **Chapter 8: [Continuous integration and deployment](#sec-08-continuous-integration-and-deployment)**.
 
-**Raising the tolerance to silence noise will also silence real regressions.** Baselines are sensitive to the versions of `matplotlib` and FreeType used to render them, so the same code can produce slightly different pixels on a different machine, and the usual reflex is to pass a larger `tolerance` to the decorator. Be careful how far you go: the colour change shown above produces an RMS difference of about 2.58, so it is caught at the default tolerance of 2 — but setting `tolerance=5` makes that same test pass, with a plot whose colours are plainly wrong. A better answer is to pin your rendering dependencies and regenerate baselines deliberately when you upgrade them.
+**Raising the tolerance to silence noise will also silence real regressions.** Baselines are sensitive to the versions of `matplotlib` and FreeType used to render them, so the same code can produce slightly different pixels on a different machine, and the usual reflex is to pass a larger `tolerance` to the decorator. Be careful how far you go: the colour change shown above produces an RMS difference of about 3.23, so it is caught at the default tolerance of 2 — but setting `tolerance=5` makes that same test pass, with a plot whose colours are plainly wrong. A better answer is to pin your rendering dependencies and regenerate baselines deliberately when you upgrade them.
 :::
 
 Because baselines are version-sensitive, some projects prefer to keep them out of the repository altogether and host them remotely; `pytest-mpl` supports this with the `baseline_dir` argument, which accepts a URL as well as a path. The plugin can also produce an HTML summary of all image comparisons (`--mpl-generate-summary=html`), which is a convenient artifact to publish from CI when a comparison fails.
@@ -687,15 +716,15 @@ As the complexity and number of tests you write increases, it can be helpful to 
 
 ### Fixtures {#sec-05-fixtures}
 
-Our current *`test_snakegrow.py`* file contains the same fixture\index{fixture}\index{tests!fixture} defined multiple times; the small, three-snake `DataFrame` we built by hand.
+Our current *`test_snakegrow.py`* file contains the same fixture\index{fixture}\index{tests!fixture} defined three times over: in `test_plot_growth_rate()`, in `test_integration()` and in `test_plot_growth_rate_image()`. Each is the small, three-snake `DataFrame` we built by hand.
 
-``` {.python emphasize-lines="10-17, 23-30"}
+``` {.python emphasize-lines="11-18, 26-33"}
 import matplotlib
 import pandas as pd
 import pytest
+
+from snakegrow import add_growth_rate, growth_rate, plot_growth_rate
 from snakegrow.datasets import load_sample_gartersnake_data
-from snakegrow.plotting import plot_growth_rate
-from snakegrow.snakegrow import add_growth_rate, growth_rate
 
 
 def test_plot_growth_rate():
@@ -704,8 +733,8 @@ def test_plot_growth_rate():
         {
             "sex": ["male", "female", "female"],
             "body_length_start_mm": [500, 400, 450],
-            "body_length_end_mm": [600, 430, 450],
-            "days_between_captures": [100, 60, 50],
+            "body_length_end_mm": [550, 500, 450],
+            "days_between_captures": [100, 100, 50],
         }
     )
     fig = plot_growth_rate(add_growth_rate(data))
@@ -719,8 +748,8 @@ def test_integration():
         {
             "sex": ["male", "female", "female"],
             "body_length_start_mm": [500, 400, 450],
-            "body_length_end_mm": [600, 430, 450],
-            "days_between_captures": [100, 60, 50],
+            "body_length_end_mm": [550, 500, 450],
+            "days_between_captures": [100, 100, 50],
         }
     )
     fig = plot_growth_rate(add_growth_rate(data))
@@ -733,56 +762,73 @@ This is inefficient and violates the "don't repeat yourself" (DRY) principle of 
 
 It's easiest to see the utility of a fixture by example. Fixtures can be created in `pytest` using the `@pytest.fixture` decorator. A decorator in Python is defined using the `@` symbol and immediately precedes a function definition. Decorators add functionality to the function they are "decorating"; understanding them isn't necessary to use them here, but for those interested in learning more, check out this [Primer on Python Decorators](https://realpython.com/primer-on-python-decorators).
 
-In the code below, we define a function called `sample_growth_data()` and decorate it with the `@pytest.fixture` decorator. This fixture returns our hand-built growth data as a `DataFrame`. To use it in a test, we pass it as a parameter to the test function, just like you would usually specify a function parameter, e.g., `test_plot_growth_rate(sample_growth_data)`. While we're here, we'll also add a test for `add_growth_rate()` itself — the fixture's numbers were chosen so the expected growth rates (1.0, 0.5 and 0.0 mm per day) are obvious by hand:
+In the code below, we define a function called `sample_growth_data()` and decorate it with the `@pytest.fixture` decorator. This fixture returns our hand-built growth data as a `DataFrame`. To use it in a test, we pass it as a parameter to the test function, just like you would usually specify a function parameter, e.g., `test_integration(sample_growth_data)`. While we're here, we'll also add a test for `add_growth_rate()` itself, which is cheap to write once the data has a name:
 
 \newpage
 
-``` {.python emphasize-lines="9-10, 22, 30, 37"}
+We need two fixtures rather than one, because our tests need the data in two states. `sample_growth_data` holds the raw measurements, as they would come out of a CSV. `sample_plot_data` takes that and adds the growth rate column, giving us plot-ready data without each test having to prepare it. Note that a fixture may request another fixture, which is how the second builds on the first:
+
+``` {.python emphasize-lines="9-10, 22-23"}
 import matplotlib
 import pandas as pd
 import pytest
+
+from snakegrow import add_growth_rate, growth_rate, plot_growth_rate
 from snakegrow.datasets import load_sample_gartersnake_data
-from snakegrow.plotting import plot_growth_rate
-from snakegrow.snakegrow import add_growth_rate, growth_rate
 
 
-@pytest.fixture             <--------
-def sample_growth_data():   <--------
-    """A small, hand-checkable growth dataset."""
+@pytest.fixture
+def sample_growth_data():
+    """Three snakes whose growth rates are obvious by hand."""
     return pd.DataFrame(
         {
             "sex": ["male", "female", "female"],
             "body_length_start_mm": [500, 400, 450],
-            "body_length_end_mm": [600, 430, 450],
-            "days_between_captures": [100, 60, 50],
+            "body_length_end_mm": [550, 500, 450],
+            "days_between_captures": [100, 100, 50],
         }
     )
 
 
-def test_add_growth_rate(sample_growth_data):  <--------
+@pytest.fixture
+def sample_plot_data(sample_growth_data):
+    """The same three snakes, with growth rates already added."""
+    return add_growth_rate(sample_growth_data)
+```
+
+With those in place, here is what changes in the rest of the file. One test is **added**, three are **edited** to take a fixture instead of building their own data, and nothing is deleted:
+
+``` {.python emphasize-lines="1, 9, 16"}
+def test_add_growth_rate(sample_growth_data):
     """Test growth rates are added for every row."""
     actual = add_growth_rate(sample_growth_data)
-    expected = [1.0, 0.5, 0.0]
+    expected = [0.5, 1.0, 0.0]
     assert "growth_rate_mm_per_day" in actual.columns, "Column not added"
     assert actual["growth_rate_mm_per_day"].tolist() == expected, "Wrong rates"
 
 
-def test_plot_growth_rate(sample_growth_data):  <--------
+def test_plot_growth_rate(sample_plot_data):
     """Test plotting of growth rates."""
-    fig = plot_growth_rate(add_growth_rate(sample_growth_data))
+    fig = plot_growth_rate(sample_plot_data)
     assert isinstance(fig, matplotlib.figure.Figure), "Wrong plot type"
     assert len(fig.axes[0].collections) == 2, "Expected one series per sex"
 
 
-def test_integration(sample_growth_data):  <--------
+def test_integration(sample_growth_data):
     """Test add_growth_rate() and plot_growth_rate() workflow."""
     fig = plot_growth_rate(add_growth_rate(sample_growth_data))
-    ... rest of test hidden ...
-
-... rest of file hidden ...
+    ... rest of test unchanged ...
 ```
 
-We now have a way of defining a fixture once but using it in multiple tests. Running the suite confirms the new test is picked up, bringing us to seven:
+To be explicit about each one:
+
+- `test_add_growth_rate()` is **new**. The fixture's numbers were chosen so its expected rates (0.5, 1.0 and 0.0 mm per day) are obvious by hand, which makes it cheap to add now that the data has a name.
+- `test_plot_growth_rate()` is **edited** to take `sample_plot_data`, replacing the `DataFrame` it used to build inline. It still tests the plotting function alone.
+- `test_integration()` is **edited** to take `sample_growth_data` — the raw form — and still calls `add_growth_rate()` itself, because chaining the two functions is the whole point of that test.
+- `test_plot_growth_rate_image()` is **edited** the same way as `test_plot_growth_rate()`, taking `sample_plot_data`.
+- `test_growth_rate()` is **unchanged**. It passes three numbers straight to `growth_rate()` and never touches a `DataFrame`, so it has no use for either fixture. Not every test needs one.
+
+Running the suite confirms the new test is picked up, bringing us to seven:
 
 ```bash
 $ uv run pytest tests/ --mpl
@@ -806,15 +852,15 @@ At this point you might wonder why we used the `@pytest.fixture` decorator at al
 import matplotlib
 import pandas as pd
 import pytest
-from snakegrow.plotting import plot_growth_rate
-from snakegrow.snakegrow import add_growth_rate, growth_rate
+
+from snakegrow import add_growth_rate, growth_rate, plot_growth_rate
 
 sample_growth_data = pd.DataFrame(
     {
         "sex": ["male", "female", "female"],
         "body_length_start_mm": [500, 400, 450],
-        "body_length_end_mm": [600, 430, 450],
-        "days_between_captures": [100, 60, 50],
+        "body_length_end_mm": [550, 500, 450],
+        "days_between_captures": [100, 100, 50],
     }
 )
 
@@ -828,7 +874,7 @@ def test_add_growth_rate():
 
 The short answer is that fixtures provide far more functionality and reliability than manually defined variables. For example, each time you use a `pytest` fixture, it triggers the fixture function, meaning that each test gets a fresh copy of the data; you don't have to worry about accidentally mutating or deleting your fixture during a test session.
 
-That reliability is not hypothetical for a package like `snakegrow`. A module-level `DataFrame` is a single mutable object shared by every test that touches it, so one test that adds a column or sorts the rows in place can change what a later test sees — and because `pytest` doesn't guarantee you'll always notice, you can end up with a suite that passes or fails depending on the order its tests happen to run in. A fixture rebuilds the `DataFrame` for each test, so that class of bug simply cannot arise.
+That reliability is not hypothetical for a package like `snakegrow`. A module-level `DataFrame` is a single mutable object shared by every test that touches it, so one test that adds a column or sorts the rows in place can change what a later test sees — and because `pytest` doesn't guarantee you'll always notice, you can end up with a suite that passes or fails depending on the order its tests happen to run in. A fixture rebuilds the `DataFrame` for each test, so that class of bug cannot arise.
 
 You can also control this behavior with the fixture's **scope**: should the fixture be executed once per test (the default), once per test module, or once per test session? This is helpful when a fixture is large or time-consuming to create — reading a big file, say, or standing up a database connection:
 
@@ -861,15 +907,20 @@ def some_resource():
 
 So far every `snakegrow` fixture has been an in-memory `DataFrame`, but `load_growth_data()` reads a *file*, and we haven't tested it at all. To do that properly we need a real CSV on disk — which is exactly the kind of resource that needs setting up and tearing down.
 
-`pytest` makes the "temporary file" case easy with a built-in fixture called `tmp_path`, which supplies a fresh, empty directory unique to each test. Add the following fixture and test to *`test_snakegrow.py`*:
+`pytest` makes the "temporary file" case easy with a built-in fixture called `tmp_path`, which supplies a fresh, empty directory unique to each test. This test is the first to use `load_growth_data()`, so add it to the import at the top of the file, then add the fixture and test to *`test_snakegrow.py`*:
 
-``` {.python emphasize-lines="1-2, 6-7"}
-@pytest.fixture                                     <--------
-def growth_csv(tmp_path, sample_growth_data):       <--------
+``` {.python emphasize-lines="1, 6-7, 11-12"}
+from snakegrow import add_growth_rate, growth_rate, load_growth_data, plot_growth_rate
+
+# ... rest of file hidden ...
+
+
+@pytest.fixture
+def growth_csv(tmp_path, sample_growth_data):
     """Write the sample data to a temporary CSV and yield its path."""
     path = tmp_path / "growth.csv"
     sample_growth_data.to_csv(path, index=False)
-    yield path    # <--- setup above, teardown below
+    yield path    # setup above, teardown below
     path.unlink()
 
 
@@ -962,7 +1013,7 @@ from unittest.mock import patch
 from snakegrow.fetch import fetch_growth_data
 
 
-@patch("snakegrow.fetch.requests.get")  <--------
+@patch("snakegrow.fetch.requests.get")
 def test_fetch_growth_data(mock_get):
     """Test the CSV is parsed without making a real network request."""
     mock_get.return_value.text = "sex,body_length_start_mm\nmale,500\n"
@@ -1333,9 +1384,9 @@ Found 4 errors (3 fixed, 1 remaining).
 
 The three unused imports are gone. What remains is `B006`, and the reason it remains is the interesting part. That rule flags a genuine bug: a mutable default argument is created *once*, when the function is defined, and shared by every call that doesn't pass the argument — so if `summarise()` ever modified `columns`, the change would leak into later calls. `ruff` knows how to rewrite it, but classifies the rewrite as an **unsafe fix**, because changing a function's default can change the behaviour of code that depends on it. Unsafe fixes are only applied if you explicitly ask with `--unsafe-fixes`. This distinction is worth internalising: `ruff` will do the tedious work for you, and stops short of the decisions that deserve a human.
 
-### Formatting with `ruff format`
+### Formatting with `ruff format` {#sec-05-formatting-with-ruff-format}
 
-Where the linter reports problems, the formatter simply rewrites your code into a canonical style. Note that `B006` above was a *linting* concern; the inconsistent spacing around `columns = [...]` is a *formatting* one.
+Where the linter reports problems, the formatter rewrites your code into a canonical style. Note that `B006` above was a *linting* concern; the inconsistent spacing around `columns = [...]` is a *formatting* one.
 
 Before letting the formatter loose on a file, you can preview its changes with `ruff format --diff`, which prints what it would do and leaves the file alone:
 
@@ -1413,7 +1464,19 @@ select = [
 
 Those five families are a good starting point for most packages: `E` and `F` cover what `flake8` checked, `I` replaces `isort`, `B` catches likely bugs such as the mutable default above, and `UP` rewrites outdated syntax as your minimum supported Python version rises. `ruff` supports [many more rule families](https://docs.astral.sh/ruff/rules/), and the honest advice is to turn them on a few at a time rather than all at once, fixing what each surfaces before adding the next.
 
-With that configuration in place, our package is clean:
+Turning on a new rule family almost always surfaces something, and `I` (import sorting) in particular will flag imports you pasted in a different order from the one `ruff` wants. So before checking, let `ruff` fix what it can and format the package — the two commands from **@sec-05-formatting-with-ruff-format**, this time pointed at your own code rather than the scratch file:
+
+```bash
+$ uv run ruff check --fix src/ tests/
+$ uv run ruff format src/ tests/
+```
+
+```md
+Found 2 errors (2 fixed, 0 remaining).
+5 files reformatted
+```
+
+Your counts will differ from ours depending on how you typed things in; what matters is that both commands have been run. Now the check is clean:
 
 ```bash
 $ uv run ruff check src/ tests/
@@ -1422,6 +1485,8 @@ $ uv run ruff check src/ tests/
 ```md
 All checks passed!
 ```
+
+If anything is still reported, `ruff` will name the rule and the line. Fix those by hand — they're the findings it judged too risky to apply for you, like the `B006` above.
 
 Different parts of a package often warrant different rules. If you enable the `D` (`pydocstyle`) family to require docstrings on all public functions, for instance, you probably don't want that applied to your test functions. The `per-file-ignores` setting handles this:
 

@@ -21,3 +21,14 @@ td p {
 .caption.collapsible-parent {
   text-align: left;
 }
+
+/* Emphasised lines in code blocks. html/emphasize-lines.html reads each
+   block's data-emphasize-lines attribute and tags the matching line spans;
+   nothing is added to the code text, so the copy button still yields clean,
+   runnable code. */
+div.sourceCode.has-emphasis span.code-emphasis {
+  display: inline-block;
+  width: 100%;
+  background-color: #fff6da;
+  box-shadow: inset 3px 0 0 #e0a52e;
+}

@@ -1,0 +1,52 @@
+<script>
+// Highlight the lines named by a code block's `emphasize-lines` attribute.
+//
+// Quarto already emits `data-emphasize-lines` on the wrapping
+// <div class="sourceCode"> and gives every line its own
+// <span id="cbN-M">, so all this needs to do is add a class to the
+// right spans. Nothing is inserted into the code text, so the copy
+// button still copies clean, runnable code.
+(function () {
+  function parseSpec(spec) {
+    var wanted = [];
+    spec.split(",").forEach(function (part) {
+      part = part.trim();
+      if (!part) return;
+      var range = part.match(/^(\d+)\s*-\s*(\d+)$/);
+      if (range) {
+        var start = parseInt(range[1], 10);
+        var end = parseInt(range[2], 10);
+        for (var i = start; i <= end; i++) wanted.push(i);
+      } else if (/^\d+$/.test(part)) {
+        wanted.push(parseInt(part, 10));
+      }
+    });
+    return wanted;
+  }
+
+  function apply(root) {
+    var blocks = (root || document).querySelectorAll(
+      "div.sourceCode[data-emphasize-lines]"
+    );
+    Array.prototype.forEach.call(blocks, function (block) {
+      var id = block.getAttribute("id");
+      if (!id) return;
+      block.classList.add("has-emphasis");
+      parseSpec(block.getAttribute("data-emphasize-lines")).forEach(function (n) {
+        var line = block.querySelector('[id="' + id + "-" + n + '"]');
+        if (line) line.classList.add("code-emphasis");
+      });
+    });
+  }
+
+  if (typeof module !== "undefined" && module.exports) {
+    module.exports = { parseSpec: parseSpec, apply: apply };
+  } else if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", function () {
+      apply(document);
+    });
+  } else {
+    apply(document);
+  }
+})();
+</script>
