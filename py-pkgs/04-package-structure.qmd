@@ -578,17 +578,17 @@ We'll also create a new module *`datasets.py`* in our package that we'll shortly
 $ touch src/snakegrow/datasets.py
 ```
 
-Our `snakegrow` directory structure now looks like this (the arrows point out the changes we just made):
+Our `snakegrow` directory structure now looks like this, with the changes we just made highlighted:
 
-```md
+``` {.md emphasize-lines="6-8"}
 snakegrow
 ├── ...rest of package hidden...
 ├── src
 │   └── snakegrow
 │       ├── __init__.py
-│       ├── data               <--------
-│       │   └── gartersnake_growth.csv  <--------
-│       ├── datasets.py        <--------
+│       ├── data
+│       │   └── gartersnake_growth.csv
+│       ├── datasets.py
 │       ├── plotting.py
 │       └── snakegrow.py
 └── ...rest of package hidden...
@@ -827,8 +827,7 @@ $ git add src/snakegrow/__init__.py
 $ git commit -m "feat: populate __init__.py with version and public API re-exports"
 $ git add gartersnake_growth.csv src/snakegrow/data src/snakegrow/datasets.py
 $ git commit -m "feat: add example data and datasets module"
-$ git tag ch04
-$ git push --tags
+$ git push
 ```
 
 The second `git add` covers the dataset move: since we used a plain `mv` rather than `git mv`, this stages the old path's deletion alongside the new one, and Git detects the rename automatically. If `git status` also shows *`pyproject.toml`* as modified — for example, if you experimented with the PEP 639 `license` fields from the tip back in **@sec-03-writing-documentation** (Chapter 3) — fold it into whichever commit matches what you changed.
