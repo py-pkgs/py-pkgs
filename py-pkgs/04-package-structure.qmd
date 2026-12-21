@@ -435,7 +435,7 @@ Sometimes you'll see the version number hard-coded in the *`__init__.py`* file, 
 
 Let's replace the *`__init__.py`* template's `hello()` function with this. We'll also use the opportunity to address the naming "stutter" we flagged in **@sec-04-package-and-module-names**, by re-exporting `snakegrow`'s core functions so users can access them directly from the package's top level, rather than reaching into the *`snakegrow.snakegrow`* module by name. Replace the contents of *`src/snakegrow/__init__.py`* with the following:
 
-``` {.python emphasize-lines="4-5"}
+``` {.python emphasize-lines="3-4"}
 from importlib.metadata import version
 
 from snakegrow.plotting import plot_growth_rate
@@ -571,6 +571,12 @@ If you skipped Chapter 3 and don't already have the CSV locally, download it str
 $ mkdir -p src/snakegrow/data
 $ curl -o src/snakegrow/data/gartersnake_growth.csv https://raw.githubusercontent.com/py-pkgs/py-pkgs/main/sample-data/gartersnake_growth.csv
 ```
+
+::: {.callout-warning}
+## Attention
+
+Moving the CSV breaks something we won't notice straight away. Our README, the examples in our docstrings and the usage notebook in our documentation all still load *`gartersnake_growth.csv`* from the project root, which no longer has it. Our tests still pass, and `mkdocs build` still succeeds, because `mkdocs-jupyter` puts a failing notebook cell's error into the page rather than stopping the build. We're leaving this broken for now on purpose: **@sec-06-examples** fixes these examples and shows how to make sure a break like this is caught automatically next time.
+:::
 
 We'll also create a new module *`datasets.py`* in our package that we'll shortly populate with code to help users load the bundled data:
 
