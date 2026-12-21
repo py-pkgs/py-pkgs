@@ -1250,7 +1250,7 @@ def growth_rate(start_mm: float, end_mm: float, days: int) -> float:
     return (end_mm - start_mm) / days
 ```
 
-Notice that the example in the `Examples` section above is written exactly as it would be typed and run in a Python interpreter, including the expected output. This isn't just for readability — it also means `pytest` can run this exact docstring as a test and confirm its output stays correct. We cover this technique, called a "doctest", in **Chapter 5: [Testing](#sec-05-testing)**.
+Notice that the example in the `Examples` section above is written exactly as it would be typed and run in a Python interpreter, including the expected output. This isn't just for readability — it also means `pytest` can run this exact docstring as a test and confirm its output stays correct. We cover this technique, called a "doctest", in **@sec-06-examples**.
 
 Users of your package can read its docstrings using the `help()` function. Let's try it: start a new Python session and call `help()` on `growth_rate()`:
 

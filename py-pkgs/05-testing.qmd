@@ -1033,6 +1033,7 @@ def test_fetch_growth_data(mock_get):
 The detail that trips most people up is the string passed to `@patch`. It is `"snakegrow.fetch.requests.get"`, not `"requests.get"` — you patch the name *where it is used*, not where it was defined. Patching `requests.get` globally would work here too, but as soon as a module does `from requests import get`, only the module-local name matters.
 
 Note also what the test asserts. It checks the `DataFrame` that came back (the thing we actually care about), and it checks that we called the URL once with the timeout we promised (a behaviour of our function that has no visible return value). It does not assert on every interaction with the mock — that would just restate the implementation.
+
 ::: {.callout-warning}
 ## Mocking done well
 
